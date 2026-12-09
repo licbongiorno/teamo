@@ -59,8 +59,8 @@
 .or-abanico-carta.tomada { transform: rotate(var(--a)) translateY(-70px) scale(0.85); opacity: 0; pointer-events: none; }
 @keyframes or-repartir { from { transform: rotate(0deg) translateY(30px); opacity: 0; } }
 .or-svg-carta { display: block; width: 100%; height: auto; }
-.or-num { font: 700 9px Georgia, 'Times New Roman', serif; fill: #f3d68b; text-anchor: middle; letter-spacing: 1px; }
-.or-nom { font: 700 7.6px Georgia, 'Times New Roman', serif; fill: #f3d68b; text-anchor: middle; letter-spacing: 0.6px; }
+.or-num { font: 700 7px Georgia, 'Times New Roman', serif; fill: #f3d68b; text-anchor: middle; }
+.or-nom { font: 700 6.6px Georgia, 'Times New Roman', serif; fill: #2a1238; text-anchor: middle; letter-spacing: 0.5px; }
 .or-letra { font: 700 8px Georgia, serif; fill: #f3d68b; stroke: none; text-anchor: middle; }
 .or-contador { font-size: 0.75rem; opacity: 0.7; margin-bottom: 8px; }
 
@@ -75,7 +75,26 @@
 .or-carta-int { position: relative; aspect-ratio: 100 / 160; transform-style: preserve-3d; transition: transform 0.9s cubic-bezier(.3, .7, .2, 1); }
 .or-carta.volteada .or-carta-int { transform: rotateY(180deg); }
 .or-cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 8px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
-.or-cara-frente { transform: rotateY(180deg); }
+.or-cara-frente { transform: rotateY(180deg); overflow: hidden; }
+/* Reflejo dorado que cruza la carta al darse vuelta (y cada tanto). */
+.or-cara-frente::after, .or-zoom-carta::after {
+    content: ''; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; mix-blend-mode: screen;
+    background: linear-gradient(115deg, transparent 38%, rgba(255, 236, 180, 0.55) 50%, transparent 62%);
+    background-size: 260% 100%; background-position: 130% 0;
+}
+.or-carta.volteada .or-cara-frente::after { animation: or-reflejo 1.3s 0.75s ease-out, or-reflejo 1.6s 7s ease-in-out infinite; }
+.or-zoom-carta::after { animation: or-reflejo 1.4s 0.35s ease-out; }
+@keyframes or-reflejo { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+.or-carta.volteada { cursor: zoom-in; }
+.or-zoom { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px;
+    background: radial-gradient(circle at 50% 35%, rgba(60, 36, 110, 0.85), rgba(5, 3, 15, 0.94)); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    animation: or-aparecer 0.25s; color: #f6ecd2; cursor: zoom-out; }
+.or-zoom.saliendo { opacity: 0; transition: opacity 0.25s; }
+.or-zoom-carta { position: relative; width: min(64vw, 280px); border-radius: 10px; overflow: hidden; animation: or-zoom-entra 0.55s cubic-bezier(.2, .8, .3, 1.15);
+    filter: drop-shadow(0 0 22px rgba(255, 210, 120, 0.45)) drop-shadow(0 14px 24px rgba(0, 0, 0, 0.6)); }
+.or-zoom-carta.invertida .or-svg-carta { transform: rotate(180deg); }
+@keyframes or-zoom-entra { from { transform: scale(0.5) rotateY(70deg); opacity: 0; } }
+.or-zoom-txt { max-width: 340px; text-align: center; line-height: 1.45; }
 .or-cara-frente.invertida .or-svg-carta { transform: rotate(180deg); }
 .or-carta.volteada .or-cara-frente { animation: or-aura 2.6s 0.9s ease-in-out infinite alternate; }
 @keyframes or-aura { to { filter: drop-shadow(0 0 12px rgba(255, 215, 120, 0.75)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); } }
@@ -197,5 +216,6 @@
     .or-bola { width: 190px; height: 190px; }
 }
 @media (prefers-reduced-motion: reduce) {
+    .or-cara-frente::after, .or-zoom-carta::after,
     .or-escena::before, .or-escena::after, .or-galleta-mitad, .or-carta.volteada .or-cara-frente, .or-piedra.encendida .or-runa-luz, .or-linea.mutante { animation: none !important; }
 }

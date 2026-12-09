@@ -27,7 +27,7 @@
         D = window.ORACULOS_DATOS;
         if (!document.getElementById('css-oraculos')) {
             const l = document.createElement('link');
-            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=1';
+            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=2';
             document.head.appendChild(l);
         }
         if (!document.getElementById('or-defs')) {
@@ -39,6 +39,7 @@
                 <radialGradient id="orG-galleta" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#ffe3a3"/><stop offset=".6" stop-color="#e6a94f"/><stop offset="1" stop-color="#b8742a"/></radialGradient>
                 <radialGradient id="orG-moneda" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0b8"/><stop offset=".6" stop-color="#d7a640"/><stop offset="1" stop-color="#8a5f1a"/></radialGradient>
                 <radialGradient id="orG-moneda-b" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e3d2b0"/><stop offset=".6" stop-color="#9a8257"/><stop offset="1" stop-color="#4f3f24"/></radialGradient>
+                <radialGradient id="orG-vineta" cx=".5" cy=".45" r=".72"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
                 <filter id="or-brillo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
                 <filter id="or-brillo-fuerte" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
             </defs></svg>`);
@@ -211,30 +212,95 @@
             ${estrellitas([[16, 38, 3], [84, 38, 3], [16, 122, 3], [84, 122, 3]])}`,
     ];
 
+    // Paleta de cada arcano: [cielo arriba, cielo abajo, suelo, tipo de suelo]
+    const PALETAS = [
+        ['#2d4f8c', '#e0875a', '#3a2440', 'colinas'], ['#3d1a66', '#b0457a', '#2a1238', 'piso'], ['#0c1a48', '#2e5594', '#0a1230', 'agua'],
+        ['#173f30', '#7aa84e', '#1d3a1a', 'colinas'], ['#4e1414', '#b84a2e', '#2a0c0c', 'piso'], ['#2e2258', '#8a6440', '#21183a', 'piso'],
+        ['#4e2268', '#e07a8a', '#3a1a3a', 'colinas'], ['#173468', '#4f86bc', '#132242', 'piso'], ['#6a2e12', '#d8903a', '#3a1a0a', 'colinas'],
+        ['#070c26', '#283062', '#0a0c1e', 'colinas'], ['#2a1a5e', '#7e4cb0', '#1c1040', 'nada'], ['#3a1630', '#94404e', '#24101e', 'piso'],
+        ['#12384a', '#3c8484', '#0c2430', 'colinas'], ['#100c16', '#54405e', '#0a080e', 'colinas'], ['#264a72', '#8fb8d4', '#1a3450', 'agua'],
+        ['#260808', '#841c1c', '#140404', 'piso'], ['#0b0b1c', '#46305a', '#08080e', 'colinas'], ['#081848', '#3a5cac', '#061030', 'agua'],
+        ['#060f2a', '#1e3060', '#040a1a', 'agua'], ['#7a2a0c', '#e08a2a', '#4a1a06', 'colinas'], ['#2e3c72', '#a08ac8', '#1e2448', 'colinas'],
+        ['#14345a', '#6a3c84', '#0e2038', 'nada'],
+    ];
+    const ARCO = 'M12 136 V54 A38 38 0 0 1 88 54 V136Z';
+    const SUELOS = {
+        colinas: '<path d="M10 140 V114 Q24 100 40 110 Q56 120 70 106 Q80 98 90 104 V140Z"/>',
+        agua: '<path d="M10 140 V116 Q20 111 30 116 T50 116 T70 116 T90 114 V140Z"/><path d="M10 140 V124 Q22 120 34 124 T58 124 T90 122 V140Z" opacity=".6"/>',
+        piso: '<path d="M10 140 V118 H90 V140Z"/><path d="M10 118 H90" stroke="#e0b453" stroke-opacity=".35" stroke-width=".5" fill="none"/>',
+        nada: '',
+    };
+    function azarFijo(semilla) { let x = semilla * 7919 % 233280; return () => (x = (x * 9301 + 49297) % 233280) / 233280; }
+    const esquinas = (color) => [[9, 9, 1, 1], [91, 9, -1, 1], [9, 151, 1, -1], [91, 151, -1, -1]].map(([x, y, sx, sy]) =>
+        `<path d="M${x} ${y + 9 * sy} V${y} H${x + 9 * sx}" fill="none" stroke="${color}" stroke-width=".8"/><path fill="${color}" d="M${x + 3 * sx} ${y + 1.2 * sy} l${1.8 * sx} ${1.8 * sy} l${-1.8 * sx} ${1.8 * sy} l${-1.8 * sx} ${-1.8 * sy}Z"/>`).join('');
+
     function svgCarta(n) {
+        const [c1, c2, suelo, tipo] = PALETAS[n];
+        const id = 'orC' + n;
+        const r = azarFijo(n + 3);
+        const estrellas = Array.from({ length: 16 }, () => `<circle cx="${(14 + r() * 72).toFixed(1)}" cy="${(20 + r() * 70).toFixed(1)}" r="${(0.25 + r() * 0.75).toFixed(2)}"/>`).join('');
         const nom = D.tarot[n][0].toUpperCase();
-        const largo = nom.length > 13 ? ` textLength="82" lengthAdjust="spacingAndGlyphs"` : '';
+        const largo = nom.length > 11 ? ` textLength="${Math.min(66, nom.length * 4.2).toFixed(0)}" lengthAdjust="spacingAndGlyphs"` : '';
+        const numLargo = ROMANOS[n].length > 3 ? ` textLength="12.5" lengthAdjust="spacingAndGlyphs"` : '';
+        const sim = SIMBOLOS[n]();
         return `<svg viewBox="0 0 100 160" class="or-svg-carta" role="img" aria-label="${esc(D.tarot[n][0])}">
-            <rect x="1" y="1" width="98" height="158" rx="7" fill="url(#orG-fondo)" stroke="url(#orG-oro)" stroke-width="1.6"/>
-            <rect x="5" y="5" width="90" height="150" rx="5" fill="none" stroke="#e0b453" stroke-opacity=".45" stroke-width=".6"/>
-            <g fill="#fff6d8" opacity=".55">${[[14, 30], [86, 34], [12, 98], [88, 104], [20, 140], [80, 142], [30, 24], [70, 26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".7"/>`).join('')}</g>
-            <text x="50" y="19" class="or-num">${ROMANOS[n]}</text>
-            <path d="M30 23 H70" stroke="#e0b453" stroke-opacity=".5" stroke-width=".5"/>
-            <g class="or-simbolo" fill="none" stroke="url(#orG-oro)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#or-brillo)">${SIMBOLOS[n]()}</g>
-            <path d="M14 138 H86" stroke="#e0b453" stroke-opacity=".5" stroke-width=".5"/>
-            <text x="50" y="149" class="or-nom"${largo}>${nom}</text>
+            <defs>
+                <linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+                <clipPath id="${id}a"><path d="${ARCO}"/></clipPath>
+            </defs>
+            <rect x="1" y="1" width="98" height="158" rx="7" fill="#140b26" stroke="url(#orG-oro)" stroke-width="2.2"/>
+            <rect x="4.5" y="4.5" width="91" height="151" rx="5" fill="none" stroke="#e0b453" stroke-opacity=".55" stroke-width=".6"/>
+            ${esquinas('#e0b453')}
+            <g clip-path="url(#${id}a)">
+                <rect x="10" y="10" width="80" height="130" fill="url(#${id}c)"/>
+                <circle cx="50" cy="70" r="34" fill="#fff4cf" opacity=".10"/><circle cx="50" cy="70" r="22" fill="#fff4cf" opacity=".08"/>
+                <g fill="#fff8e0" opacity=".85">${estrellas}</g>
+                <g fill="${suelo}" opacity=".9">${SUELOS[tipo]}</g>
+                <rect x="10" y="10" width="80" height="130" fill="url(#orG-vineta)"/>
+            </g>
+            <path d="${ARCO}" fill="none" stroke="url(#orG-oro)" stroke-width="1.6"/>
+            <path d="M15.5 136 V54 A34.5 34.5 0 0 1 84.5 54 V136" fill="none" stroke="#f3d68b" stroke-opacity=".35" stroke-width=".5"/>
+            <g fill="none" stroke="#1a0a2a" stroke-opacity=".55" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(.8 1.2)">${sim}</g>
+            <g class="or-simbolo" fill="none" stroke="url(#orG-oro)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" filter="url(#or-brillo)">${sim}</g>
+            <circle cx="50" cy="16" r="9.5" fill="#140b26" stroke="url(#orG-oro)" stroke-width="1.4"/>
+            <circle cx="50" cy="16" r="7.4" fill="none" stroke="#e0b453" stroke-opacity=".5" stroke-width=".5"/>
+            <text x="50" y="18.6" class="or-num"${numLargo}>${ROMANOS[n]}</text>
+            <path d="M9 139 H91 L87 146 L91 153 H9 L13 146Z" fill="url(#orG-oro)" stroke="#7a5418" stroke-width=".5"/>
+            <path d="M13 141.5 H87 M13 150.5 H87" stroke="#7a5418" stroke-opacity=".5" stroke-width=".4"/>
+            <text x="50" y="148.6" class="or-nom"${largo}>${nom}</text>
         </svg>`;
     }
     function svgDorso() {
         return `<svg viewBox="0 0 100 160" class="or-svg-carta" aria-hidden="true">
-            <rect x="1" y="1" width="98" height="158" rx="7" fill="url(#orG-dorso)" stroke="url(#orG-oro)" stroke-width="1.6"/>
-            <rect x="6" y="6" width="88" height="148" rx="5" fill="none" stroke="#e0b453" stroke-opacity=".6" stroke-width=".7"/>
-            <g stroke="#e0b453" stroke-opacity=".18" stroke-width=".5">${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 11} 6 L${6 + i * 11 - 44} 154 M${6 + i * 11} 6 L${6 + i * 11 + 44} 154"/>`).join('')}</g>
-            <circle cx="50" cy="80" r="24" fill="#1a0d2b" stroke="url(#orG-oro)" stroke-width="1.2"/>
-            <g fill="none" stroke="url(#orG-oro)" stroke-width="1">${rayos(50, 80, 26, 34, 16)}</g>
-            <path fill="url(#orG-oro)" d="${estrellaPath(50, 80, 16, 5, 8)}"/>${luna(50, 80, 7).replace(relleno, 'fill="#1a0d2b" stroke="none"')}
-            <g fill="url(#orG-oro)">${[[50, 22], [50, 138], [18, 80], [82, 80]].map(([x, y]) => `<path d="${estrellaPath(x, y, 5, 2, 4)}"/>`).join('')}</g>
+            <rect x="1" y="1" width="98" height="158" rx="7" fill="url(#orG-dorso)" stroke="url(#orG-oro)" stroke-width="2.2"/>
+            <rect x="4.5" y="4.5" width="91" height="151" rx="5" fill="none" stroke="#e0b453" stroke-opacity=".6" stroke-width=".6"/>
+            <rect x="8" y="8" width="84" height="144" rx="4" fill="none" stroke="#e0b453" stroke-opacity=".7" stroke-width="1" stroke-dasharray=".1 2.6" stroke-linecap="round"/>
+            ${esquinas('#e0b453')}
+            <g stroke="#e0b453" stroke-opacity=".13" stroke-width=".5">${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 11} 10 L${6 + i * 11 - 44} 150 M${6 + i * 11} 10 L${6 + i * 11 + 44} 150"/>`).join('')}</g>
+            <circle cx="50" cy="80" r="36" fill="#1a0d2b" fill-opacity=".7" stroke="url(#orG-oro)" stroke-width=".6"/>
+            <g fill="none" stroke="url(#orG-oro)" stroke-width=".8">${rayos(50, 80, 26, 35, 24)}</g>
+            <circle cx="50" cy="80" r="25" fill="none" stroke="url(#orG-oro)" stroke-width="1.2"/>
+            <path fill="url(#orG-oro)" opacity=".9" d="${estrellaPath(50, 80, 22, 10, 12)}"/>
+            <circle cx="50" cy="80" r="11" fill="#1a0d2b" stroke="url(#orG-oro)" stroke-width="1"/>
+            ${luna(50, 80, 7)}
+            <g fill="url(#orG-oro)">${[[50, 30], [50, 130], [20, 80], [80, 80]].map(([x, y]) => `<path d="${estrellaPath(x, y, 5, 1.8, 4)}"/>`).join('')}</g>
+            <g fill="#fff4cf" opacity=".7">${[[30, 40], [70, 40], [30, 120], [70, 120], [22, 56], [78, 104]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".8"/>`).join('')}</g>
         </svg>`;
+    }
+
+    // Carta en grande (al tocarla una vez revelada).
+    function verCarta(k) {
+        if (!T || T.fase !== 'listo') return;
+        const { n, inv } = T.mazo[T.elegidas[k]];
+        const [nom, der, rev, amor] = D.tarot[n];
+        vib(10); sonar('cartaFlip');
+        const capa = document.createElement('div');
+        capa.className = 'or-zoom';
+        capa.onclick = () => { capa.classList.add('saliendo'); setTimeout(() => capa.remove(), 250); };
+        capa.innerHTML = `<div class="or-zoom-carta ${inv ? 'invertida' : ''}">${svgCarta(n)}</div>
+            <div class="or-zoom-txt"><div class="or-lectura-nom">${ROMANOS[n]} · ${esc(nom)} ${inv ? '<span class="or-inv">invertida</span>' : ''}</div>
+            <div>${esc(inv ? rev : der)}</div><div class="or-amor">💞 ${esc(amor)}</div><div class="texto-tenue or-ayuda">Tocá para cerrar</div></div>`;
+        document.body.appendChild(capa);
     }
 
     const TIRADAS_TAROT = {
@@ -281,7 +347,7 @@
         const k = T.elegidas.length - 1;
         const { n, inv } = T.mazo[i];
         const slot = document.getElementById('or-slot-' + k);
-        if (slot) slot.outerHTML = `<div class="or-carta llegando" id="or-carta-${k}"><div class="or-carta-int"><div class="or-cara or-cara-dorso">${svgDorso()}</div><div class="or-cara or-cara-frente ${inv ? 'invertida' : ''}">${svgCarta(n)}</div></div></div>`;
+        if (slot) slot.outerHTML = `<div class="or-carta llegando" id="or-carta-${k}" onclick="oraculos.verCarta(${k})"><div class="or-carta-int"><div class="or-cara or-cara-dorso">${svgDorso()}</div><div class="or-cara or-cara-frente ${inv ? 'invertida' : ''}">${svgCarta(n)}</div></div></div>`;
         const cnt = document.getElementById('or-contador-tarot');
         if (cnt) cnt.textContent = `${T.elegidas.length} / ${pos.length}`;
         if (T.elegidas.length < pos.length) return;
@@ -309,7 +375,7 @@
                 <div class="or-amor">💞 ${esc(amor)}</div>
             </div>`;
         }).join('')}
-            <button class="btn-principal" onclick="oraculos.tiradaTarot('${T.tirada}')">🔮 Volver a tirar</button></div>`;
+            <div class="texto-tenue or-ayuda">Tocá una carta para verla en grande</div><button class="btn-principal" onclick="oraculos.tiradaTarot('${T.tirada}')">🔮 Volver a tirar</button></div>`;
         caja.scrollIntoView({ behavior: 'smooth', block: 'start' });
         T.fase = 'listo';
         const titulo = cartas.map(({ n, inv }) => D.tarot[n][0] + (inv ? ' (inv.)' : '')).join(' · ');
@@ -610,7 +676,7 @@
     Object.entries(ARRANQUES).forEach(([id, fn]) => { window.INICIAR_JUEGO[id] = fn; });
     window.oraculos = {
         iniciar: (id) => ARRANQUES[id] && ARRANQUES[id](),
-        tiradaTarot, elegirTarot, tirarMonedas, partirGalleta, sacarRunas, agitarBola,
+        tiradaTarot, elegirTarot, verCarta, tirarMonedas, partirGalleta, sacarRunas, agitarBola,
         // Para pruebas: dibujo de una carta suelta.
         _svgCarta: svgCarta,
     };

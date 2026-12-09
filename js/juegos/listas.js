@@ -137,27 +137,58 @@
     }
 
     // ---------- Ruleta ----------
+    // Colores de las porciones: [claro, oscuro] para un degradé con volumen.
+    const TONOS = [['#ffb3c1', '#ff6f8e'], ['#ddd0ff', '#a98bff'], ['#ffe2b3', '#ffb755'], ['#c7e6ff', '#6fb4ff'],
+        ['#c6f4ee', '#5fd3c4'], ['#ffd0dc', '#ff8fb0'], ['#d4f2dd', '#7fd39b'], ['#ffd6c6', '#ff9d7a']];
     function ruedaSvg(items) {
         const n = items.length, paso = 360 / n;
-        const p = (r, ang) => { const a = (ang - 90) * Math.PI / 180; return `${(150 + r * Math.cos(a)).toFixed(2)} ${(150 + r * Math.sin(a)).toFixed(2)}`; };
+        const p = (r, ang) => { const a = (ang - 90) * Math.PI / 180; return [150 + r * Math.cos(a), 150 + r * Math.sin(a)]; };
+        const ps = (r, ang) => p(r, ang).map((v) => v.toFixed(2)).join(' ');
+        const largoMax = n <= 4 ? 22 : n <= 8 ? 18 : 15;
+        const fuente = n <= 4 ? 15 : n <= 8 ? 13 : 11;
+        const grads = TONOS.map(([cl, os], i) => `<radialGradient id="li-t${i}" cx="150" cy="150" r="132" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="${cl}"/><stop offset="1" stop-color="${os}"/></radialGradient>`).join('');
         const sectores = items.map((it, i) => {
             const a1 = i * paso, a2 = (i + 1) * paso, mid = a1 + paso / 2;
-            const texto = it.texto.length > 18 ? it.texto.slice(0, 17) + '…' : it.texto;
-            const sector = n === 1 ? `<circle cx="150" cy="150" r="140" fill="${COLORES[0]}"/>`
-                : `<path d="M150 150 L${p(140, a1)} A140 140 0 ${paso > 180 ? 1 : 0} 1 ${p(140, a2)}Z" fill="${COLORES[i % COLORES.length]}" stroke="#2a1d3a" stroke-width="1.5"/>`;
-            // Del lado izquierdo el texto se da vuelta para que no quede patas arriba.
+            const texto = it.texto.length > largoMax ? it.texto.slice(0, largoMax - 1) + '…' : it.texto;
+            // Entre el centro dorado y las clavijas hay ~82 px: si el texto no
+            // entra, se achica la letra (hasta 9 px) y, si hace falta, se comprime.
+            const DISPONIBLE = 82;
+            const tam = Math.max(9, Math.min(fuente, DISPONIBLE / (texto.length * 0.6)));
+            const ajuste = texto.length * tam * 0.6 > DISPONIBLE ? ` textLength="${DISPONIBLE}" lengthAdjust="spacingAndGlyphs"` : '';
+            const relleno = `url(#li-t${i % TONOS.length})`;
+            const sector = n === 1 ? `<circle cx="150" cy="150" r="132" fill="${relleno}"/>`
+                : `<path d="M150 150 L${ps(132, a1)} A132 132 0 ${paso > 180 ? 1 : 0} 1 ${ps(132, a2)}Z" fill="${relleno}" stroke="#fff6e8" stroke-opacity=".9" stroke-width="1.6"/>`;
             const izq = mid > 180;
-            return `${sector}<text transform="rotate(${(izq ? mid + 90 : mid - 90).toFixed(2)} 150 150)" x="${izq ? 18 : 282}" y="154" class="li-rueda-txt" text-anchor="${izq ? 'start' : 'end'}">${esc(texto)}</text>`;
+            return `<g class="li-sector" data-i="${i}">${sector}
+                <text transform="rotate(${(izq ? mid + 90 : mid - 90).toFixed(2)} 150 150)" x="${izq ? 34 : 266}" y="${(150 + tam * 0.36).toFixed(1)}" class="li-rueda-txt" style="font-size:${tam.toFixed(1)}px"${ajuste} text-anchor="${izq ? 'start' : 'end'}">${esc(texto)}</text></g>`;
         }).join('');
-        const luces = Array.from({ length: 24 }, (_, i) => { const a = i * 15; return `<circle cx="${p(146, a).split(' ')[0]}" cy="${p(146, a).split(' ')[1]}" r="3.2" class="li-luz" style="animation-delay:${(i % 2) * 0.4}s"/>`; }).join('');
+        // Clavijas doradas en el borde, una por división (son las que hacen "tac" contra el puntero).
+        const clavijas = (n === 1 ? [0] : items.map((_, i) => i * paso)).map((a) => { const [x, y] = p(126, a); return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="4" fill="url(#li-oro)" stroke="#7a5418" stroke-width=".8"/>`; }).join('');
+        const luces = Array.from({ length: 28 }, (_, i) => { const [x, y] = p(143, i * (360 / 28)); return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="3" class="li-luz ${i % 2 ? 'b' : ''}"/>`; }).join('');
         return `<svg viewBox="0 0 300 300" class="li-rueda-svg">
-            <circle cx="150" cy="150" r="149" fill="#2a1d3a"/>
-            <g id="li-rueda-giro">${sectores}</g>
+            <defs>${grads}
+                <linearGradient id="li-oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c1"/><stop offset=".45" stop-color="#e0b453"/><stop offset=".7" stop-color="#b07d27"/><stop offset="1" stop-color="#f3d68b"/></linearGradient>
+                <radialGradient id="li-sombra" cx="150" cy="150" r="132" gradientUnits="userSpaceOnUse"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
+                <radialGradient id="li-hub" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#5a3a7a"/><stop offset="1" stop-color="#1e1030"/></radialGradient>
+                <linearGradient id="li-reflejo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            </defs>
+            <circle cx="150" cy="150" r="149" fill="#24142f"/>
+            <circle cx="150" cy="150" r="143" fill="none" stroke="url(#li-oro)" stroke-width="11"/>
+            <circle cx="150" cy="150" r="137.5" fill="none" stroke="#7a5418" stroke-width="1"/>
             ${luces}
-            <circle cx="150" cy="150" r="22" fill="#2a1d3a" stroke="#ffd59a" stroke-width="3"/>
-            <text x="150" y="157" text-anchor="middle" font-size="20">${LISTAS[tab].icono}</text>
+            <g id="li-rueda-giro">${sectores}${clavijas}</g>
+            <circle cx="150" cy="150" r="132" fill="url(#li-sombra)" pointer-events="none"/>
+            <path d="M40 112 A118 118 0 0 1 260 112 Q150 70 40 112Z" fill="url(#li-reflejo)" opacity=".55" pointer-events="none"/>
+            <circle cx="150" cy="150" r="27" fill="url(#li-oro)"/>
+            <circle cx="150" cy="150" r="22" fill="url(#li-hub)"/>
+            <ellipse cx="144" cy="141" rx="10" ry="5" fill="#fff" opacity=".18"/>
+            <text x="150" y="158" text-anchor="middle" font-size="21">${LISTAS[tab].icono}</text>
         </svg>`;
     }
+    const PUNTERO = `<svg viewBox="0 0 40 52" class="li-puntero-svg"><defs><linearGradient id="li-oro-p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c1"/><stop offset=".5" stop-color="#e0b453"/><stop offset="1" stop-color="#9c6b1f"/></linearGradient>
+        <radialGradient id="li-gema" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffc2cf"/><stop offset=".6" stop-color="#e63956"/><stop offset="1" stop-color="#7a0d22"/></radialGradient></defs>
+        <path d="M20 50 L5 18 A15 15 0 1 1 35 18 Z" fill="url(#li-oro-p)" stroke="#7a5418" stroke-width="1.2"/>
+        <circle cx="20" cy="15" r="7.5" fill="url(#li-gema)" stroke="#7a5418" stroke-width=".8"/><circle cx="17.5" cy="12.5" r="2" fill="#fff" opacity=".7"/></svg>`;
     function abrirRuleta() {
         const pendientes = (estado.listas[tab] || []).filter((i) => !i.hecho);
         if (pendientes.length < 2) return;
@@ -172,7 +203,7 @@
         capa.id = 'li-capa';
         capa.innerHTML = `<div class="li-ruleta">
             <div class="li-ruleta-titulo">${LISTAS[tab].icono} ${esc(LISTAS[tab].nombre)}</div>
-            <div class="li-rueda-caja"><div class="li-puntero"></div>${ruedaSvg(enRueda)}</div>
+            <div class="li-rueda-caja"><div class="li-puntero" id="li-puntero">${PUNTERO}</div>${ruedaSvg(enRueda)}<div class="li-base"></div></div>
             <div id="li-resultado" class="li-resultado"></div>
             <div class="btn-fila" id="li-ruleta-btns">
                 <button class="btn-principal" onclick="listas.girar()">🎡 ¡Girar!</button>
@@ -190,19 +221,41 @@
         const elegido = Math.floor(Math.random() * n);
         const mid = elegido * paso + paso / 2;
         const jitter = (Math.random() - 0.5) * paso * 0.6;
-        const base = capa._rot - (capa._rot % 360);
+        const inicio = capa._rot;
+        const base = inicio - (inicio % 360);
         const destino = base + 360 * 6 + (360 - mid) + jitter;
         capa._rot = destino;
         const g = document.getElementById('li-rueda-giro');
-        g.style.transition = 'transform 4.6s cubic-bezier(.12,.75,.12,1)';
-        g.style.transform = `rotate(${destino}deg)`;
+        const puntero = document.getElementById('li-puntero');
+        document.querySelectorAll('.li-sector').forEach((el) => el.classList.remove('ganador', 'apagado'));
         document.getElementById('li-resultado').innerHTML = '';
         document.getElementById('li-ruleta-btns').style.visibility = 'hidden';
-        // Tic-tac mientras gira, cada vez más lento.
-        let t = 0;
-        for (let k = 0; k < 26; k++) { t += 40 + k * k * 0.55; setTimeout(() => { sonar('tick'); }, t); }
-        vib([10, 30, 10, 30, 10]);
-        await new Promise((r) => setTimeout(r, 4700));
+        vib([10, 30, 10]);
+        // Giro animado a mano (no con transition) para saber en cada
+        // cuadro cuándo una clavija pasa por el puntero: ahí suena el "tac"
+        // y el puntero se sacude, cada vez más espaciado hasta frenar.
+        const DUR = 5200;
+        const t0 = performance.now();
+        let ultimaClavija = Math.floor(inicio / paso);
+        await new Promise((fin) => {
+            const cuadro = (ahora) => {
+                if (!document.getElementById('li-capa')) { fin(); return; }
+                const t = Math.min(1, (ahora - t0) / DUR);
+                const e = 1 - Math.pow(1 - t, 4); // frena suave
+                const ang = inicio + (destino - inicio) * e;
+                g.setAttribute('transform', `rotate(${ang.toFixed(2)} 150 150)`);
+                const clav = Math.floor(ang / paso);
+                if (clav !== ultimaClavija) {
+                    ultimaClavija = clav;
+                    sonar('tick');
+                    puntero.classList.remove('tac'); void puntero.offsetWidth; puntero.classList.add('tac');
+                }
+                if (t < 1) requestAnimationFrame(cuadro); else fin();
+            };
+            requestAnimationFrame(cuadro);
+        });
+        if (!document.getElementById('li-capa')) { girando = false; return; }
+        document.querySelectorAll('.li-sector').forEach((el) => el.classList.add(Number(el.dataset.i) === elegido ? 'ganador' : 'apagado'));
         const it = items[elegido];
         sonar('victoria'); vib([30, 50, 60]);
         if (window.fx) window.fx.confeti(60);

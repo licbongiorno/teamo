@@ -37,7 +37,7 @@ input, textarea { -webkit-user-select:text; user-select:text; }
 .btn-volver{
     background:var(--panel); border:1px solid var(--borde); color:var(--texto);
     border-radius:14px; padding:8px 14px; font-size:0.85rem; cursor:pointer; text-decoration:none;
-    display:inline-flex; align-items:center; gap:6px;
+    display:inline-flex; align-items:center; gap:6px; min-height:42px; box-sizing:border-box;
 }
 .titulo-app{ font-family:var(--fuente-titulo); font-size:2rem; text-align:center; margin:4px 0 2px;
     background:linear-gradient(90deg,var(--rosa),var(--lila),var(--celeste));
@@ -207,10 +207,17 @@ input, textarea { -webkit-user-select:text; user-select:text; }
 }
 .tarjeta-categoria:active{ transform:scale(0.96); box-shadow:0 4px 18px color-mix(in srgb, var(--color-cat, var(--rosa)) 35%, transparent); }
 .tarjeta-categoria .icono-categoria{ font-size:1.8rem; color:var(--color-cat, var(--texto)); }
-.tarjeta-categoria .nombre-categoria{ font-size:0.85rem; font-weight:600; }
-.tarjeta-categoria .cantidad-categoria{ font-size:0.68rem; opacity:0.6; }
+.tarjeta-categoria .nombre-categoria{ font-size:0.88rem; font-weight:600; line-height:1.2; min-width:0; max-width:100%; overflow-wrap:anywhere; text-wrap:balance; }
+.tarjeta-categoria .cantidad-categoria{ font-size:0.72rem; opacity:0.72; }
+/* Con 9 categorías la última quedaba sola y chueca: ocupa todo el ancho. */
+.grid-categorias > .tarjeta-categoria:last-child:nth-child(odd){ grid-column:1 / -1; }
+.grid-categorias > .tarjeta-categoria{ min-width:0; min-height:104px; justify-content:center; }
 
-.separador-seccion{ font-size:0.75rem; opacity:0.55; text-transform:uppercase; letter-spacing:0.06em; margin:22px 0 10px; text-align:center; }
+.separador-seccion{ font-size:0.75rem; opacity:0.7; text-transform:uppercase; letter-spacing:0.06em; margin:22px 0 10px; text-align:center; }
+/* Reserva de alto para que el menú no salte cuando se arman estos bloques. */
+#destacado-hoy{ min-height:210px; }
+#favoritos-menu{ min-height:52px; }
+#grid-categorias:empty{ min-height:560px; }
 
 .input-buscador{
     width:100%; padding:12px 16px; margin-bottom:14px; box-sizing:border-box;
@@ -255,15 +262,15 @@ input, textarea { -webkit-user-select:text; user-select:text; }
 /* Página de categoría (categorias/index.html) */
 .otras-categorias{ display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; margin-bottom:6px; scrollbar-width:none; }
 .otras-categorias::-webkit-scrollbar{ display:none; }
-.otras-categorias a{ flex:0 0 auto; padding:6px 11px; border-radius:999px; font-size:0.75rem; text-decoration:none; color:var(--texto); border:1px solid color-mix(in srgb, var(--color-cat) 35%, var(--borde)); background:rgba(255,255,255,0.03); }
+.otras-categorias a{ flex:0 0 auto; display:inline-flex; align-items:center; min-height:40px; padding:6px 13px; border-radius:999px; font-size:0.75rem; text-decoration:none; color:var(--texto); border:1px solid color-mix(in srgb, var(--color-cat) 35%, var(--borde)); background:rgba(255,255,255,0.03); }
 .otras-categorias a.activa{ background:color-mix(in srgb, var(--color-cat) 25%, var(--panel)); font-weight:700; }
 .controles-categoria{ display:flex; align-items:center; gap:8px; margin:-4px 0 12px; flex-wrap:wrap; }
 .controles-categoria .filtros-rapidos{ flex:1 1 100%; min-width:0; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; }
 .controles-categoria .filtros-rapidos::-webkit-scrollbar{ display:none; }
-.controles-categoria .filtros-rapidos button{ flex:0 0 auto; padding:6px 11px; border-radius:999px; border:1px dashed rgba(255,255,255,0.2); background:transparent; color:inherit; font:inherit; font-size:0.75rem; cursor:pointer; }
+.controles-categoria .filtros-rapidos button{ flex:0 0 auto; min-height:40px; padding:6px 13px; border-radius:999px; border:1px dashed rgba(255,255,255,0.2); background:transparent; color:inherit; font:inherit; font-size:0.75rem; cursor:pointer; }
 .controles-categoria .filtros-rapidos button.activa{ border-style:solid; border-color:var(--color-cat, #ffb3c6); background:color-mix(in srgb, var(--color-cat, #ffb3c6) 18%, transparent); }
 .orden-categoria{ font-size:0.75rem; opacity:0.85; display:flex; align-items:center; gap:6px; margin-left:auto; }
-.orden-categoria select{ background:var(--panel); color:var(--texto); border:1px solid var(--borde); border-radius:10px; padding:5px 8px; font:inherit; font-size:0.78rem; }
+.orden-categoria select{ min-height:40px; background:var(--panel); color:var(--texto); border:1px solid var(--borde); border-radius:10px; padding:5px 8px; font:inherit; font-size:0.78rem; }
 
 /* Sugerencia del día (juegos.html): misma tarjeta que .tarjeta-juego-cat,
    con un resalte cálido para que se note que es una elegida, no una más
@@ -301,7 +308,7 @@ html[data-tema="claro"] .tarjeta-juego-cat{
 
 .btn-icono-header{
     background:transparent; border:1px solid var(--borde); border-radius:50%;
-    width:34px; height:34px; font-size:1rem; cursor:pointer; color:var(--texto);
+    width:42px; height:42px; font-size:1rem; cursor:pointer; color:var(--texto);
     display:flex; align-items:center; justify-content:center; touch-action:manipulation;
 }
 .btn-icono-header:active{ transform:scale(0.9); }

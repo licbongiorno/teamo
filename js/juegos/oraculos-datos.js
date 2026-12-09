@@ -286,3 +286,57 @@ Object.assign(window.ORACULOS_DATOS, {
         22: 'Una pareja con un gran destino juntos.', 33: 'Una pareja de amor puro e incondicional.',
     },
 });
+
+// ---------- Calendario maya (Sincronario de las 13 Lunas) ----------
+Object.assign(window.ORACULOS_DATOS, {
+    // [nombre, emoji, acción, poder (con artículo), esencia (con artículo), mensaje]
+    sellos: [
+        ['Dragón', '🐉', 'nutrir', 'el ser', 'el nacimiento', 'Energía de los comienzos y de la madre que nutre. Hoy todo lo que nace tiene fuerza: cuidá y dejate cuidar.'],
+        ['Viento', '🌬️', 'comunicar', 'el aliento', 'el espíritu', 'La palabra y el aliento. Decí lo que sentís con suavidad: lo que se habla con el corazón, llega.'],
+        ['Noche', '🌙', 'soñar', 'la intuición', 'la abundancia', 'La casa de los sueños. Escuchá la intuición y animate a soñar en grande: la abundancia empieza adentro.'],
+        ['Semilla', '🌱', 'atinar', 'la consciencia', 'el florecimiento', 'Lo que plantás hoy florece. Elegí bien dónde poner tu energía y tené paciencia.'],
+        ['Serpiente', '🐍', 'sobrevivir', 'el instinto', 'la fuerza vital', 'El cuerpo y el instinto. Escuchá lo que el cuerpo pide: movimiento, descanso, pasión.'],
+        ['Enlazador de Mundos', '🔗', 'igualar', 'la oportunidad', 'la muerte', 'Soltar para que llegue lo nuevo. Cierra un ciclo y se abre una puerta: aprovechá la oportunidad.'],
+        ['Mano', '✋', 'conocer', 'la curación', 'la realización', 'Las manos que sanan y hacen. Terminá lo empezado y regalá un abrazo que cure.'],
+        ['Estrella', '⭐', 'embellecer', 'el arte', 'la elegancia', 'Armonía y belleza. Embellecé algo: tu casa, un mensaje, un momento juntos.'],
+        ['Luna', '🌊', 'purificar', 'el flujo', 'el agua universal', 'Las emociones que fluyen. Dejá correr lo que sentís, como el agua: limpia y renueva.'],
+        ['Perro', '🐕', 'amar', 'la lealtad', 'el corazón', 'El sello del amor incondicional. Un día para el corazón: lealtad, ternura y compañía.'],
+        ['Mono', '🐒', 'jugar', 'la ilusión', 'la magia', 'El niño interior. No te tomes todo tan en serio: jugar también es sagrado.'],
+        ['Humano', '🧍', 'influenciar', 'la sabiduría', 'la libre voluntad', 'La libre voluntad. Elegí con sabiduría: tus decisiones de hoy pesan.'],
+        ['Caminante del Cielo', '🚶', 'explorar', 'la vigilancia', 'el espacio', 'El viajero. Explorá caminos nuevos, aunque sea a la vuelta de casa.'],
+        ['Mago', '🧙', 'encantar', 'la receptividad', 'la atemporalidad', 'La magia del presente. Hoy encantás sin esfuerzo: estate presente y receptivo/a.'],
+        ['Águila', '🦅', 'crear', 'la mente', 'la visión', 'La visión desde lo alto. Mirá el panorama completo antes de decidir.'],
+        ['Guerrero', '🗡️', 'cuestionar', 'la intrepidez', 'la inteligencia', 'El guerrero que pregunta. Animate a cuestionar lo de siempre y seguí tu propio camino.'],
+        ['Tierra', '🌍', 'evolucionar', 'la sincronía', 'la navegación', 'Las sincronías. Prestá atención a las "casualidades": te están marcando el rumbo.'],
+        ['Espejo', '🪞', 'reflejar', 'el orden', 'el sin fin', 'El espejo que no miente. Lo que te molesta del otro te habla de vos: miralo con amor.'],
+        ['Tormenta', '⛈️', 'catalizar', 'la energía', 'la autogeneración', 'La tormenta que limpia. Un cambio fuerte trae aire nuevo: no le tengas miedo.'],
+        ['Sol', '☀️', 'iluminar', 'la vida', 'el fuego universal', 'La luz y la vida. Brillá sin pedir permiso y compartí tu calor.'],
+    ],
+    // [nombre, acción en primera persona, poder en gerundio, esencia (del/de la), mensaje]
+    tonos: [
+        ['Magnético', 'Unifico', 'atrayendo', 'del propósito', 'Es un día para empezar: ¿cuál es tu propósito?'],
+        ['Lunar', 'Polarizo', 'estabilizando', 'del desafío', 'Aparece un desafío: equilibrá los opuestos.'],
+        ['Eléctrico', 'Activo', 'vinculando', 'del servicio', 'Activá y vinculá: ¿cómo podés ayudar?'],
+        ['Autoexistente', 'Defino', 'midiendo', 'de la forma', 'Dale forma a las cosas: ordená y medí.'],
+        ['Entonado', 'Otorgo poder', 'comandando', 'del resplandor', 'Tomá el mando de tu energía: brillá.'],
+        ['Rítmico', 'Organizo', 'equilibrando', 'de la igualdad', 'Buscá el equilibrio y un ritmo amable.'],
+        ['Resonante', 'Canalizo', 'inspirando', 'de la sintonización', 'Sintonizá: escuchá antes de hablar.'],
+        ['Galáctico', 'Armonizo', 'modelando', 'de la integridad', 'Que lo que pensás, decís y hacés vayan juntos.'],
+        ['Solar', 'Pulso', 'realizando', 'de la intención', 'Poné intención: lo que pulses, se realiza.'],
+        ['Planetario', 'Perfecciono', 'produciendo', 'de la manifestación', 'Las cosas se manifiestan: bajá los sueños a tierra.'],
+        ['Espectral', 'Disuelvo', 'divulgando', 'de la liberación', 'Soltá lo que pesa: liberarse es avanzar.'],
+        ['Cristal', 'Me dedico', 'universalizando', 'de la cooperación', 'Cooperá y compartí: juntos es mejor.'],
+        ['Cósmico', 'Perduro', 'trascendiendo', 'de la presencia', 'Cerrás un ciclo: agradecé y estate presente.'],
+    ],
+    coloresMaya: [['Rojo', 'inicia'], ['Blanco', 'refina'], ['Azul', 'transforma'], ['Amarillo', 'madura']],
+    // 13 lunas: [nombre, animal, pregunta]
+    lunas: [
+        ['Magnética', 'Murciélago', '¿Cuál es mi propósito?'], ['Lunar', 'Escorpión', '¿Cuál es mi desafío?'], ['Eléctrica', 'Venado', '¿Cómo puedo servir mejor?'],
+        ['Autoexistente', 'Búho', '¿Qué forma tomará mi servicio?'], ['Entonada', 'Pavo real', '¿Cómo puedo empoderarme?'], ['Rítmica', 'Lagartija', '¿Cómo equilibro mi vida?'],
+        ['Resonante', 'Mono', '¿Cómo sintonizo con los demás?'], ['Galáctica', 'Halcón', '¿Vivo lo que creo?'], ['Solar', 'Jaguar', '¿Cómo cumplo mi intención?'],
+        ['Planetaria', 'Perro', '¿Cómo perfecciono lo que hago?'], ['Espectral', 'Serpiente', '¿Cómo me libero?'], ['Cristal', 'Conejo', '¿Cómo me dedico a todo lo que vive?'],
+        ['Cósmica', 'Tortuga', '¿Cómo expando mi alegría y mi amor?'],
+    ],
+    plasmas: ['Dali', 'Seli', 'Gamma', 'Kali', 'Alfa', 'Limi', 'Silio'],
+    castillos: [['Rojo del Este', 'del Girar', 'el nacimiento'], ['Blanco del Norte', 'del Cruzar', 'la muerte y el renacer'], ['Azul del Oeste', 'del Quemar', 'la transformación'], ['Amarillo del Sur', 'del Dar', 'la maduración'], ['Verde Central', 'del Encantamiento', 'la sincronización']],
+});

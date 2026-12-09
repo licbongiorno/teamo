@@ -263,3 +263,58 @@
     .or-cara-frente::after, .or-zoom-carta::after,
     .or-escena::before, .or-escena::after, .or-galleta-mitad, .or-carta.volteada .or-cara-frente, .or-piedra.encendida .or-runa-luz, .or-linea.mutante { animation: none !important; }
 }
+
+/* ---------- Calendario maya ---------- */
+.or-escena-maya { background: radial-gradient(ellipse 120% 80% at 50% 0%, #1d4a3a 0%, #0f2a24 50%, #06130f 100%); }
+.mk-tabs { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+.mk-tab { min-height: 40px; padding: 6px 12px; border-radius: 20px; border: 1px solid rgba(224, 180, 83, 0.4); background: rgba(0, 0, 0, 0.3); color: #f6ecd2; font: inherit; font-size: 0.82rem; cursor: pointer; }
+.mk-tab.activa { background: linear-gradient(180deg, #f3d98a, #c9952f); color: #2a1a04; font-weight: 700; box-shadow: 0 0 12px rgba(224, 180, 83, 0.5); }
+.mk-cuerpo { display: flex; flex-direction: column; gap: 14px; animation: or-aparecer 0.45s; }
+.mk-glifo { display: block; overflow: visible; }
+.mk-glifo.grande { width: 86px; flex: none; filter: drop-shadow(0 0 10px rgba(224, 180, 83, 0.35)); animation: mk-latir 4s ease-in-out infinite; }
+.mk-glifo.chico { width: 48px; margin: 0 auto; }
+.mk-emoji { font-size: 34px; text-anchor: middle; dominant-baseline: middle; }
+@keyframes mk-latir { 50% { transform: scale(1.04); filter: drop-shadow(0 0 16px rgba(224, 180, 83, 0.6)); } }
+.mk-ficha { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(224, 180, 83, 0.25); text-align: left; }
+.mk-ficha-cab { display: flex; gap: 12px; align-items: center; }
+.mk-kin-num { font-size: 0.75rem; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.75; }
+.mk-kin-nom { font-family: Georgia, serif; font-size: 1.15rem; font-weight: 700; color: #ffe7a6; margin: 2px 0 6px; }
+.mk-portal { color: #8ff0b8; font-size: 0.7rem; letter-spacing: 0; text-transform: none; }
+.mk-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.mk-tags span { font-size: 0.68rem; padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); }
+.mk-tags .mk-c0 { background: rgba(224, 72, 58, 0.35); } .mk-tags .mk-c1 { background: rgba(244, 239, 228, 0.25); }
+.mk-tags .mk-c2 { background: rgba(61, 116, 214, 0.4); } .mk-tags .mk-c3 { background: rgba(242, 195, 53, 0.35); }
+.mk-afirmacion { font-family: Georgia, serif; font-style: italic; color: #fbe6b0; line-height: 1.4; }
+.mk-pareja-txt { color: #ffd1dc; }
+.mk-cruz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.mk-cruz-celda { text-align: center; padding: 6px 2px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); cursor: pointer; transition: transform 0.2s; }
+.mk-cruz-celda:active { transform: scale(0.95); }
+.mk-cruz-celda.mk-destino { background: rgba(224, 180, 83, 0.16); box-shadow: inset 0 0 0 1px rgba(224, 180, 83, 0.5); }
+.mk-cruz-rol { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-top: 2px; }
+.mk-cruz-nom { font-size: 0.72rem; }
+.mk-13 { padding: 10px 12px; border-radius: 14px; background: rgba(0, 0, 0, 0.3); font-size: 0.85rem; }
+.mk-luna-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 220px; margin: 8px auto; }
+.mk-luna-dias i { aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(224, 180, 83, 0.45); }
+.mk-luna-dias i.ya { background: rgba(224, 180, 83, 0.35); }
+.mk-luna-dias i.hoy { background: #ffe08a; box-shadow: 0 0 8px #ffe08a; animation: mk-latir 2s infinite; }
+.mk-paras { display: flex; flex-direction: column; gap: 6px; }
+.mk-para { padding: 8px 12px; border-radius: 12px; background: rgba(255, 209, 220, 0.08); border-left: 3px solid var(--rosa, #ff8fab); text-align: left; font-size: 0.85rem; }
+.mk-tzolkin { width: 100%; height: auto; }
+.mk-tz-celda { cursor: pointer; }
+.mk-tz-celda text { font-size: 6.5px; text-anchor: middle; fill: rgba(255, 255, 255, 0.75); pointer-events: none; }
+.mk-tz-c0 { fill: rgba(224, 72, 58, 0.35); } .mk-tz-c1 { fill: rgba(244, 239, 228, 0.22); }
+.mk-tz-c2 { fill: rgba(61, 116, 214, 0.4); } .mk-tz-c3 { fill: rgba(242, 195, 53, 0.32); }
+.mk-tz-celda.mistica rect { stroke: rgba(255, 255, 255, 0.25); stroke-width: 0.5; }
+.mk-tz-celda.portal rect { stroke: #4fe39a; stroke-width: 1.2; }
+.mk-tz-celda.hoy rect { fill: #ffe08a; stroke: #fff; stroke-width: 1.4; animation: mk-tz-brillo 1.6s ease-in-out infinite; }
+.mk-tz-celda.nico rect { fill: #5ab0ff; stroke: #fff; stroke-width: 1.2; }
+.mk-tz-celda.carito rect { fill: #ff8fab; stroke: #fff; stroke-width: 1.2; }
+.mk-tz-celda.hoy text, .mk-tz-celda.nico text, .mk-tz-celda.carito text { fill: #1a1006; font-weight: 700; }
+@keyframes mk-tz-brillo { 50% { opacity: 0.6; } }
+.mk-tz-sello { font-size: 10px; text-anchor: middle; }
+.mk-tz-ley { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; font-size: 0.72rem; }
+.mk-tz-ley span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.mk-tz-ley .hoy::before { background: #ffe08a; } .mk-tz-ley .nico::before { background: #5ab0ff; }
+.mk-tz-ley .carito::before { background: #ff8fab; } .mk-tz-ley .portal::before { border: 1.5px solid #4fe39a; }
+.mk-buscar { display: flex; flex-direction: column; gap: 8px; }
+.mk-zoom-caja { max-width: 420px; width: 92vw; max-height: 88vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }

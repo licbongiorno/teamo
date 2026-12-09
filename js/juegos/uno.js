@@ -4,7 +4,8 @@
 // (el rival pierde el turno y jugás de nuevo). Sin apilar +2/+4 y
 // sin el reto de "no podías tener otra" del +4 — como el resto de
 // los juegos de mesa de acá, reglas reales pero sin la parte más
-// enredada.
+// enredada. Si robás y la carta robada se puede jugar, podés tirarla
+// (es la única que podés jugar ese turno) o pasar.
 const COLORES_UNO = ['rojo', 'amarillo', 'verde', 'azul'];
 const HEX_UNO = { rojo: '#e6543f', amarillo: '#e8b93d', verde: '#3fae5c', azul: '#3f7fe6' };
 
@@ -66,6 +67,7 @@ async function marcarListoUno(){
     await window.runTransaction(window.db, async (tx) => {
         const snap = await tx.get(ref);
         const estado = snap.exists() ? snap.data() : null;
+        if (estado?.fase === 'jugando') return;
         if (estado?.listos?.[miIdentidad] && estado.fase === 'esperando') return;
         const listos = { ...(estado?.listos || {}), [miIdentidad]: true };
         if (listos.nico && listos.carito) {
@@ -78,7 +80,7 @@ async function marcarListoUno(){
             const turnoInicial = Math.random() < 0.5 ? 'nico' : 'carito';
             tx.set(ref, {
                 fase: 'jugando', mazo, descarte: [primera], colorActual: colorInicial,
-                manoNico, manoCarito, turno: turnoInicial, ganador: null, listos,
+                manoNico, manoCarito, turno: turnoInicial, ganador: null, listos, robada: null,
                 historial: [`Arranca la partida. Empieza ${nombreJugador(turnoInicial)}.`]
             });
         } else {
@@ -125,6 +127,8 @@ function renderUno(estado){
     const manoRival = estado[`mano${miIdentidad === 'nico' ? 'Carito' : 'Nico'}`] || [];
     const top = estado.descarte[estado.descarte.length - 1];
     const esMiTurno = estado.turno === miIdentidad;
+    if (!esMiTurno) _comodinPendienteUno = null;
+    const robada = esMiTurno ? (estado.robada || null) : null;
 
     let html = `<div class="panel">
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem;">
@@ -144,7 +148,7 @@ function renderUno(estado){
     html += `<div class="panel texto-centro">
         <div class="texto-tenue" style="margin-bottom:8px;">Última carta</div>
         <div class="aj-mesa-uno">
-            <div class="naipe-uno dorso-uno" data-aj-mazo ${esMiTurno && !_comodinPendienteUno ? 'onclick="robarCartaUno()"' : ''} title="Mazo"></div>
+            <div class="naipe-uno dorso-uno" data-aj-mazo ${esMiTurno && !_comodinPendienteUno && !robada ? 'onclick="robarCartaUno()"' : ''} title="Mazo"></div>
             <div data-aj-pila><div class="naipe-uno ${colorUno(top) || estado.colorActual}">${nombreCartaUno(top)}</div></div>
         </div>
         <div class="texto-tenue" style="margin-top:8px;">Color actual: <b style="color:${HEX_UNO[estado.colorActual]};">${estado.colorActual}</b></div>
@@ -161,14 +165,16 @@ function renderUno(estado){
     // La mano queda a la vista también mientras se elige color, así la
     // carta jugada sale volando desde ahí.
     const manoActiva = esMiTurno && !_comodinPendienteUno;
+    const jugableAhora = (c) => manoActiva && (!robada || c === robada);
     html += `<div class="panel">
             <div class="texto-tenue" style="margin-bottom:8px;">Tu mano:</div>
             <div class="fila-cartas-uno" data-aj-mia>
-                ${miMano.map((c, i) => `<div class="naipe-uno ${colorUno(c) || 'comodin'} ${manoActiva ? '' : 'deshabilitada'}" ${manoActiva ? `onclick="jugarCartaUno(${i})"` : ''}>${nombreCartaUno(c)}</div>`).join('')}
+                ${miMano.map((c, i) => `<div class="naipe-uno ${colorUno(c) || 'comodin'} ${jugableAhora(c) ? '' : 'deshabilitada'}" ${jugableAhora(c) ? `onclick="jugarCartaUno(${i})"` : ''}>${nombreCartaUno(c)}</div>`).join('')}
             </div>
-            ${_comodinPendienteUno && esMiTurno ? '' : `<div class="btn-fila" style="margin-top:12px;">
+            ${_comodinPendienteUno && esMiTurno ? '' : (robada ? `<div class="texto-tenue" style="margin-top:10px; font-size:0.8rem;">Robaste una carta que se puede jugar: tirala o pasá.</div>
+            <div class="btn-fila" style="margin-top:8px;"><button class="btn-secundario" onclick="pasarTurnoUno()">Pasar turno ⏭️</button></div>` : `<div class="btn-fila" style="margin-top:12px;">
                 <button class="btn-secundario" ${esMiTurno ? '' : 'style="opacity:0.4;" disabled'} onclick="robarCartaUno()">Robar carta 🂠</button>
-            </div>`}
+            </div>`)}
         </div>`;
 
     if (miMano.length === 2 && esMiTurno) {
@@ -190,12 +196,15 @@ function decirUnoGrito(){
 function robarUnaCartaUno(estado){
     let mazo = [...estado.mazo];
     let descarte = [...estado.descarte];
-    if (mazo.length === 0) {
+    if (mazo.length === 0 && descarte.length > 1) {
+        // Mazo vacío: se rebaraja el descarte (menos la carta de arriba).
         const top = descarte.pop();
-        mazo = descarte.sort(() => Math.random() - 0.5);
+        mazo = descarte;
+        for (let i = mazo.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mazo[i], mazo[j]] = [mazo[j], mazo[i]]; }
         descarte = [top];
     }
-    const carta = mazo.shift();
+    // Si ya no queda ni una carta para robar, carta es null.
+    const carta = mazo.length ? mazo.shift() : null;
     return { carta, mazo, descarte };
 }
 
@@ -204,18 +213,32 @@ async function robarCartaUno(){
     // dos veces ni le saltea el turno al otro.
     const campoMano = miIdentidad === 'nico' ? 'manoNico' : 'manoCarito';
     const res = await window.jugadaSegura(refUno(), (estado) => {
-        if (!estado || estado.fase !== 'jugando' || estado.turno !== miIdentidad) return null;
+        if (!estado || estado.fase !== 'jugando' || estado.turno !== miIdentidad || estado.robada) return null;
         const { carta, mazo, descarte } = robarUnaCartaUno(estado);
-        const mano = [...estado[campoMano], carta];
+        const mano = [...estado[campoMano]];
+        if (carta) mano.push(carta);
+        // Si la robada se puede jugar, seguís vos (sólo con esa carta) o pasás.
+        const top = descarte[descarte.length - 1];
+        const jugable = !!carta && (esComodinUno(carta) || colorUno(carta) === estado.colorActual || valorUno(carta) === valorUno(top));
         return {
             [campoMano]: mano, mazo, descarte,
-            turno: miRival,
-            historial: pushLogUno(estado, `${nombreJugador(miIdentidad)} robó una carta.`)
+            turno: jugable ? miIdentidad : miRival,
+            robada: jugable ? carta : null,
+            historial: pushLogUno(estado, carta ? `${nombreJugador(miIdentidad)} robó una carta.` : `${nombreJugador(miIdentidad)} no tiene de dónde robar.`)
         };
     });
     if (!res) return;
     vibrarJ(10);
     if (window.sfx) window.sfx.cartaFlip();
+}
+
+async function pasarTurnoUno(){
+    // Sólo después de robar una carta jugable y no querer tirarla.
+    const res = await window.jugadaSegura(refUno(), (estado) => {
+        if (!estado || estado.fase !== 'jugando' || estado.turno !== miIdentidad || !estado.robada) return null;
+        return { turno: miRival, robada: null, historial: pushLogUno(estado, `${nombreJugador(miIdentidad)} pasó.`) };
+    });
+    if (res) vibrarJ(8);
 }
 
 async function jugarCartaUno(indice){
@@ -226,6 +249,7 @@ async function jugarCartaUno(indice){
     const mano = estado[campoMano];
     const carta = mano[indice];
     if (!carta) return;
+    if (estado.robada && carta !== estado.robada) { vibrarJ([10, 30, 10]); if (window.sfx) window.sfx.error(); return; }
     const top = estado.descarte[estado.descarte.length - 1];
     const valorTop = valorUno(top);
     const puedeJugar = esComodinUno(carta) || colorUno(carta) === estado.colorActual || valorUno(carta) === valorTop;
@@ -259,6 +283,7 @@ async function confirmarJugadaUno(estadoVisto, indice, colorNuevo){
         if (!estado || estado.fase !== 'jugando' || estado.turno !== miIdentidad) return null;
         const mano = [...estado[campoMano]];
         if (!cartaVista || mano[indice] !== cartaVista) return null;
+        if (estado.robada && cartaVista !== estado.robada) return null;
         const carta = mano.splice(indice, 1)[0];
         const top = estado.descarte[estado.descarte.length - 1];
         const puedeJugar = esComodinUno(carta) || colorUno(carta) === estado.colorActual || valorUno(carta) === valorUno(top);
@@ -279,7 +304,8 @@ async function confirmarJugadaUno(estadoVisto, indice, colorNuevo){
             const manoRival = [...estado[campoManoRival]];
             for (let i = 0; i < cuantas; i++) {
                 const r = robarUnaCartaUno({ mazo, descarte: descarteFinal });
-                manoRival.push(r.carta); mazo = r.mazo; descarteFinal = r.descarte;
+                if (r.carta) manoRival.push(r.carta);
+                mazo = r.mazo; descarteFinal = r.descarte;
             }
             turnoSiguiente = miIdentidad;
             mensaje += ` ${nombreJugador(miRival)} roba ${cuantas}.`;
@@ -289,7 +315,7 @@ async function confirmarJugadaUno(estadoVisto, indice, colorNuevo){
         const gano = mano.length === 0;
         Object.assign(updates, {
             [campoMano]: mano, mazo, descarte: descarteFinal,
-            colorActual: colorNuevo, turno: gano ? estado.turno : turnoSiguiente,
+            colorActual: colorNuevo, turno: gano ? estado.turno : turnoSiguiente, robada: null,
             historial: pushLogUno(estado, mensaje)
         });
         if (gano) { updates.fase = 'terminado'; updates.ganador = miIdentidad; }
@@ -316,7 +342,7 @@ async function revanchaUno(){
     await window.runTransaction(window.db, async (tx) => {
         const snap = await tx.get(refUno());
         const d = snap.exists() ? snap.data() : null;
-        if (!d || d.fase !== 'esperando') tx.set(refUno(), { fase: 'esperando', listos: {} });
+        if (!d || d.fase === 'terminado') tx.set(refUno(), { fase: 'esperando', listos: {} });
     });
     await marcarListoUno();
 }

@@ -95,7 +95,40 @@ async function marcarListoEscoba(){
 
 async function reiniciarEscoba(){
     vibrarJ(12);
-    await window.setDoc(refEscoba(), { fase: 'esperando', listos: {} });
+    // En transacción: solo se reinicia si la partida sigue terminada. Con una
+    // pantalla vieja en el otro celu, antes un toque pisaba la partida nueva.
+    const ref = refEscoba();
+    await window.runTransaction(window.db, async (tx) => {
+        const snap = await tx.get(ref);
+        const estado = snap.exists() ? snap.data() : null;
+        if (estado && estado.fase !== 'terminado') return;
+        tx.set(ref, { fase: 'esperando', listos: {} });
+    });
+}
+
+// Valor de "primera"/setenta de cada carta.
+function valorPrimeraEscoba(c){
+    const n = numEscoba(c);
+    return { 7: 21, 6: 18, 1: 16, 5: 15, 4: 14, 3: 13, 2: 12 }[n] || 10;
+}
+// Setenta: la mejor carta de cada palo; solo compite quien tiene los 4 palos
+// y gana la suma más alta. Devuelve 'nico', 'carito' o null.
+function ganadorSetentaEscoba(bNico, bCarito){
+    const total = (baza) => {
+        let suma = 0;
+        for (const palo of ['espada', 'basto', 'oro', 'copa']) {
+            const vs = baza.filter(c => paloEscoba(c) === palo).map(valorPrimeraEscoba);
+            if (!vs.length) return null;
+            suma += Math.max(...vs);
+        }
+        return suma;
+    };
+    const tn = total(bNico), tc = total(bCarito);
+    if (tn == null && tc == null) return null;
+    if (tc == null) return 'nico';
+    if (tn == null) return 'carito';
+    if (tn === tc) return null;
+    return tn > tc ? 'nico' : 'carito';
 }
 
 function renderEscoba(estado){
@@ -245,6 +278,8 @@ async function finalizarSiCorrespondeEscoba(estado, manoNico, manoCarito, mazo, 
         const orosNico = bNico.filter(c => paloEscoba(c) === 'oro').length;
         const orosCarito = bCarito.filter(c => paloEscoba(c) === 'oro').length;
         if (orosNico !== orosCarito) puntos[orosNico > orosCarito ? 'nico' : 'carito'] += 1;
+        const setenta = ganadorSetentaEscoba(bNico, bCarito);
+        if (setenta) puntos[setenta] += 1;
         if (bNico.includes('oro_7')) puntos.nico += 1;
         if (bCarito.includes('oro_7')) puntos.carito += 1;
         puntos.nico += estado.escobasNico || 0;

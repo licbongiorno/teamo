@@ -151,7 +151,9 @@ async function reiniciarGenerala(){
     await window.runTransaction(window.db, async (tx) => {
         const snap = await tx.get(ref);
         const estado = snap.exists() ? snap.data() : null;
-        if (estado && estado.fase === 'jugando') return;
+        // Sólo se reinicia una partida terminada: si el otro ya pidió la revancha
+        // (o ya arrancó), no se le borra el "listo".
+        if (estado && estado.fase !== 'terminado') return;
         tx.set(ref, { fase: 'esperando', listos: {}, victorias: estado?.victorias || { nico: 0, carito: 0 } });
     });
 }
@@ -193,6 +195,7 @@ async function anotarGenerala(cat){
         if (!estado || estado.fase !== 'jugando' || estado.turno !== miIdentidad) return null;
         const tiradas = estado.tiradas || 0;
         if (tiradas === 0) return null;
+        if (!CATEGORIAS_GENERALA.some(c => c.id === cat)) return null;
         const planillas = { nico: { ...(estado.planillas?.nico || {}) }, carito: { ...(estado.planillas?.carito || {}) } };
         const mia = planillas[miIdentidad];
         if (mia[cat] !== undefined && mia[cat] !== null) return null;

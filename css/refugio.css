@@ -1164,7 +1164,7 @@
             font-family: var(--fuente-titulo); font-size: clamp(1.7rem, 8vw, 2.3rem);
             text-align: center; margin: 4px 0 2px;
             flex-shrink: 0; position: relative; z-index: 1;
-            background: linear-gradient(90deg, #ffc2d9, #fdf6f05e1, #c7b3fa, #ffc2d9);
+            background: linear-gradient(90deg, #ffc2d9, #fdf6f0, #c7b3fa, #ffc2d9);
             background-size: 300% 100%;
             -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
             filter: drop-shadow(0 0 18px rgba(255,194,217,0.45));
@@ -1493,7 +1493,7 @@
         .capitulo-titulo {
             font-family: var(--fuente-titulo); font-size: clamp(2.5rem, 9vw, 5rem);
             margin: 15px 0 30px; text-align: center; padding: 0 20px;
-            background: linear-gradient(90deg, #ffc2d9, #fdf6f05e1, #ffb8cf, #ffc2d9);
+            background: linear-gradient(90deg, #ffc2d9, #fdf6f0, #ffb8cf, #ffc2d9);
             background-size: 300% 100%;
             -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
             filter: drop-shadow(0 0 22px rgba(255,157,133,0.4));
@@ -1968,3 +1968,61 @@
         @keyframes reboteLogroPreguntas { 0% { transform: scale(0.9); opacity: 0; } 60% { transform: scale(1.03); opacity: 1; } 100% { transform: scale(1); } }
         @keyframes destelloPreguntas { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 
+
+        /* ============================================================
+           AJUSTES DE PULIDO (celular): toques cómodos, que nada quede
+           tapado abajo, foco visible y paneles más legibles.
+           ============================================================ */
+        /* Botones de cerrar y acciones chicas: mínimo ~40px para el dedo */
+        .btn-cerrar-chat, .btn-cerrar-gratitud, .btn-cerrar-deseos, .btn-cerrar-preguntas, .btn-cerrar-reloj {
+            min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center;
+            margin: -6px -8px -6px 0;
+        }
+        .btn-pense-en-vos, .btn-zumbido-chat { min-width: 40px; min-height: 40px; }
+        .herramientas-chat button { min-width: 40px; min-height: 40px; }
+        .btn-accion-item { min-height: 40px; padding-left: 12px; padding-right: 12px; }
+        .tab-deseo { min-height: 40px; display: flex; align-items: center; justify-content: center; }
+        .btn-ver-boleto, .boton-beso, .beso-boton { min-height: 44px; }
+        .btn-enviar-chat, .btn-enviar-gratitud, .btn-enviar-deseo { width: 44px; height: 44px; }
+
+        /* Chip "Nico · salir" y "Guía": en el Refugio abajo a los costados
+           están el regalo (izq.) y el chat (der.), y los chips les quedaban
+           encima. Se acomodan juntos al centro de abajo. */
+        .gate-chip-sesion, #btn-ayuda-bienvenida {
+            min-height: 40px; display: inline-flex; align-items: center;
+            opacity: 0.85;
+        }
+        #gate-chip-sesion {
+            left: calc(50% - 4px) !important; right: auto !important; transform: translateX(-100%);
+            bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+        }
+        #btn-ayuda-bienvenida {
+            left: calc(50% + 4px) !important; right: auto !important;
+            bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+        }
+
+        /* Inputs a 16px: iOS hace zoom si el texto es más chico al enfocar */
+        #input-chat, #input-gratitud, #input-deseo, #texto-muro, .textarea-edicion-item { font-size: 16px; }
+
+        /* Foco visible (los inputs tenían outline:none) */
+        #input-chat:focus-visible, #input-gratitud:focus-visible, #input-deseo:focus-visible, #texto-muro:focus-visible {
+            outline: 2px solid rgba(255,194,217,0.75); outline-offset: 1px;
+        }
+        .punto-corazon:focus-visible, [role="button"]:focus-visible, button:focus-visible {
+            outline: 2px solid #ffc2d9; outline-offset: 3px;
+        }
+
+        /* Los paneles dejaban ver el universo nítido por detrás: un poco de desenfoque */
+        .panel-chat, .panel-gratitud, .panel-deseos, .panel-preguntas, .panel-reloj {
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        }
+
+        /* "Mensaje Mágico" quedaba encima del chat y de la Guía: va centrado, un escalón más arriba */
+        .btn-azar {
+            left: 0; right: 0; width: fit-content; margin: 0 auto; min-height: 44px; justify-content: center;
+            bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+        }
+        /* Los títulos de capítulo se metían debajo de las flechas de navegación */
+        @media (max-width: 600px) {
+            .capitulo-titulo { padding: 0 64px; font-size: clamp(2rem, 8.5vw, 2.6rem); }
+        }

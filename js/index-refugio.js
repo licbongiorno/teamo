@@ -989,6 +989,10 @@
 
         function interaccionPuerta(event) {
             if (golpeando || conversacionActiva || document.getElementById('puerta-id').classList.contains('abierta')) return;
+            // La foto de atrás de la puerta pesa ~1,6 MB: recién se pide cuando
+            // alguien toca la puerta (así no frena la carga inicial).
+            const fotoPuerta = document.querySelector('.foto-puerta[data-src]');
+            if (fotoPuerta) { fotoPuerta.src = fotoPuerta.dataset.src; fotoPuerta.removeAttribute('data-src'); }
             document.getElementById('mensaje-final').style.display = 'none';
             document.getElementById('marco-exterior').classList.add('oculto-pista');
             pasoActual = 1; golpeando = true; conversacionActiva = true;
@@ -1887,3 +1891,53 @@
             }, 9000); // primera aparición a los 9s, para no saturar la intro
         }
         iniciarCicloFrasesDeAmor();
+
+// ==================== PANELES FLOTANTES: UNO A LA VEZ + TECLADO ====================
+// Cada burbuja/planeta frena el "click" (stopPropagation), así que el cierre
+// por "tocar afuera" de arriba nunca se enteraba y se apilaban 2-3 paneles.
+// Este listener (fase de captura) cierra los demás antes de abrir el elegido.
+(function () {
+    const PANELES = ['chat', 'gratitud', 'deseos', 'preguntas', 'reloj', 'reproductor'];
+    function cerrarPanelesExcepto(cual) {
+        PANELES.forEach(nombre => {
+            if (nombre === cual) return;
+            const el = document.getElementById(nombre + '-flotante');
+            if (el) el.classList.remove('abierto');
+        });
+    }
+    document.addEventListener('click', (e) => {
+        const origen = e.target.closest && e.target.closest('[id^="burbuja-"], .punto-corazon');
+        if (!origen) return;
+        let destino = null;
+        if (origen.id) destino = origen.id.replace('burbuja-', '');
+        else {
+            const m = /planeta-([a-z]+)/.exec(origen.className);
+            destino = m ? m[1] : null;
+            if (destino === 'musica') destino = 'reproductor';
+        }
+        if (destino === 'menu') return;
+        cerrarPanelesExcepto(PANELES.includes(destino) ? destino : null);
+    }, true);
+
+    // Escape cierra lo que esté abierto (paneles flotantes y pantallas modales).
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const modales = [['modal-ticket', 'cerrarTicket'], ['modal-sanacion', 'cerrarSanacion'], ['modal-boleto', 'cerrarBoleto'], ['modal-cielo', 'cerrarCielo'], ['modal-muro', 'cerrarMuro']];
+        for (const [id, fn] of modales) {
+            const m = document.getElementById(id);
+            if (m && !m.classList.contains('oculto')) {
+                if (typeof window[fn] === 'function') window[fn](); else m.classList.add('oculto');
+                return;
+            }
+        }
+        cerrarPanelesExcepto(null);
+    });
+
+    // Las burbujas son <div role="button">: que se puedan enfocar y activar con teclado.
+    document.querySelectorAll('[role="button"]:not(button)').forEach(el => {
+        if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
+        el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
+        });
+    });
+})();

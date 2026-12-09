@@ -58,12 +58,17 @@ function candidatosMelds(cartas){
 // Mejor forma de agrupar una mano: la combinación de melds que deja
 // menos puntos sueltos (deadwood). Con 7-8 cartas y pocos candidatos,
 // la búsqueda exhaustiva es instantánea.
-function mejorParticion(cartas){
+// Con maxSueltas (para cerrar) busca la mejor forma que deje a lo sumo
+// esa cantidad de cartas sueltas, aunque haya otra con menos puntos
+// pero más cartas sueltas; devuelve null si no hay ninguna.
+function mejorParticion(cartas, maxSueltas){
     const candidatos = candidatosMelds(cartas);
-    let mejor = { melds: [], sueltas: cartas, deadwood: cartas.reduce((t, c) => t + valorChinchon(c), 0) };
+    const tope = maxSueltas == null ? Infinity : maxSueltas;
+    const deadwoodTotal = cartas.reduce((t, c) => t + valorChinchon(c), 0);
+    let mejor = cartas.length <= tope ? { melds: [], sueltas: cartas, deadwood: deadwoodTotal } : null;
     function backtrack(restantes, elegidos){
         const deadwoodActual = restantes.reduce((t, c) => t + valorChinchon(c), 0);
-        if (deadwoodActual < mejor.deadwood) mejor = { melds: [...elegidos], sueltas: restantes, deadwood: deadwoodActual };
+        if (restantes.length <= tope && (!mejor || deadwoodActual < mejor.deadwood)) mejor = { melds: [...elegidos], sueltas: restantes, deadwood: deadwoodActual };
         for (const m of candidatos) {
             if (m.every(c => restantes.includes(c))) {
                 backtrack(restantes.filter(c => !m.includes(c)), [...elegidos, m]);
@@ -88,6 +93,7 @@ function iniciarChinchon(){
             if (r.chinchonPerfecto && r.ganador === miIdentidad && window.fx) window.fx.confeti();
         }
         _chinchonFaseAnterior = datos ? datos.fase : null;
+        if (!datos || datos.fase !== 'jugando') _seleccionManoChinchon = null;
         renderChinchon(datos);
     }, (err) => {
         console.error('Error de Firestore en chinchón:', err);
@@ -121,6 +127,8 @@ async function marcarListoChinchon(){
         const snap = await tx.get(ref);
         const estado = snap.exists() ? snap.data() : null;
         if (estado?.listos?.[miIdentidad] && estado.fase === 'esperando') return;
+        // Ya se repartió (doble toque o pantalla vieja del otro celu): no re-repartir en plena ronda.
+        if (estado?.fase === 'jugando') return;
         const listos = { ...(estado?.listos || {}), [miIdentidad]: true };
         if (listos.nico && listos.carito) {
             tx.set(ref, { ...repartirChinchon(estado?.puntajes), listos });
@@ -188,7 +196,7 @@ function renderChinchon(estado){
         const restantes = miMano.filter((_, i) => i !== _seleccionManoChinchon);
         const mejor = mejorParticion(restantes);
         previewDeadwood = mejor.deadwood;
-        puedeCerrar = mejor.sueltas.length <= 1;
+        puedeCerrar = !!mejorParticion(restantes, 1) && !(estado.tomadaDelDescarte && miMano[_seleccionManoChinchon] === estado.tomadaDelDescarte);
     }
 
     let html = `<div class="panel">
@@ -218,7 +226,7 @@ function renderChinchon(estado){
             </div>`).join('')}
         </div>
         ${debeDescartar ? `<div class="btn-fila" style="margin-top:12px;">
-            <button class="btn-secundario" ${_seleccionManoChinchon != null ? '' : 'style="opacity:0.4;" disabled'} onclick="descartarChinchon()">Descartar</button>
+            <button class="btn-secundario" ${(_seleccionManoChinchon != null && !(estado.tomadaDelDescarte && miMano[_seleccionManoChinchon] === estado.tomadaDelDescarte)) ? '' : 'style="opacity:0.4;" disabled'} onclick="descartarChinchon()">Descartar</button>
             <button class="btn-principal" ${puedeCerrar ? '' : 'style="opacity:0.4;" disabled'} onclick="cerrarChinchon()">🔒 Cerrar</button>
         </div>` : ''}
     </div>`;
@@ -245,9 +253,14 @@ function robarUnaCartaChinchon(mazo, descarte){
     let m = [...mazo], d = [...descarte];
     if (m.length === 0) {
         const top = d.pop();
-        m = d.sort(() => Math.random() - 0.5);
-        d = [top];
+        m = d;
+        for (let i = m.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [m[i], m[j]] = [m[j], m[i]];
+        }
+        d = top ? [top] : [];
     }
+    if (m.length === 0) return null; // no queda nada para robar del mazo
     const carta = m.shift();
     return { carta, mazo: m, descarte: d };
 }
@@ -264,11 +277,13 @@ async function robarChinchon(origen){
             carta = descarte.pop();
         } else {
             const r = robarUnaCartaChinchon(mazo, descarte);
+            if (!r) return null;
             carta = r.carta; mazo = r.mazo; descarte = r.descarte;
         }
         const mano = [...estado[campoMano], carta];
         return {
             [campoMano]: mano, mazo, descarte, yaRobo: true,
+            tomadaDelDescarte: origen === 'descarte' ? carta : null,
             historial: pushLogChinchon(estado, `${nombreJugador(miIdentidad)} robó ${origen === 'descarte' ? 'de la mesa' : 'del mazo'}.`)
         };
     });
@@ -286,10 +301,12 @@ async function descartarChinchon(){
         if (!estado || estado.fase !== 'jugando' || estado.turno !== miIdentidad || !estado.yaRobo) return null;
         const mano = [...estado[campoMano]];
         if (!cartaVista || mano[indice] !== cartaVista) return null;
+        // Regla: no se puede devolver la misma carta que se acaba de levantar de la mesa.
+        if (estado.tomadaDelDescarte && mano[indice] === estado.tomadaDelDescarte) return null;
         const carta = mano.splice(indice, 1)[0];
         return {
             [campoMano]: mano, descarte: [...estado.descarte, carta],
-            turno: miRival, yaRobo: false,
+            turno: miRival, yaRobo: false, tomadaDelDescarte: null,
             historial: pushLogChinchon(estado, `${nombreJugador(miIdentidad)} descartó.`)
         };
     });
@@ -310,9 +327,10 @@ async function cerrarChinchon(){
         const mano = [...estado[campoMano]];
         if (!cartaVista || mano[indice] !== cartaVista) return null;
         const descartada = mano[indice];
+        if (estado.tomadaDelDescarte && descartada === estado.tomadaDelDescarte) return null;
         const restantes = mano.filter((_, i) => i !== indice);
-        const mejorMia = mejorParticion(restantes);
-        if (mejorMia.sueltas.length > 1) return null; // no cumple la condición de cierre
+        const mejorMia = mejorParticion(restantes, 1);
+        if (!mejorMia) return null; // no cumple la condición de cierre
 
         const mejorRival = mejorParticion(estado[campoManoRival]);
         const deadwoodMio = mejorMia.deadwood;

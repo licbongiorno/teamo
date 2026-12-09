@@ -220,3 +220,230 @@ window.ORACULOS_DATOS = {
         ['No pinta muy bien', 'no'], ['Muy dudoso', 'no'],
     ],
 };
+
+// ---------- Signos, horóscopo y numerología (se agregan al mismo objeto) ----------
+Object.assign(window.ORACULOS_DATOS, {
+    // [nombre, glifo, elemento, desde (mes, día), regente]
+    signos: [
+        ['Capricornio', '♑', 'tierra', [12, 22], 'Saturno'], ['Acuario', '♒', 'aire', [1, 20], 'Urano'], ['Piscis', '♓', 'agua', [2, 19], 'Neptuno'],
+        ['Aries', '♈', 'fuego', [3, 21], 'Marte'], ['Tauro', '♉', 'tierra', [4, 20], 'Venus'], ['Géminis', '♊', 'aire', [5, 21], 'Mercurio'],
+        ['Cáncer', '♋', 'agua', [6, 21], 'la Luna'], ['Leo', '♌', 'fuego', [7, 23], 'el Sol'], ['Virgo', '♍', 'tierra', [8, 23], 'Mercurio'],
+        ['Libra', '♎', 'aire', [9, 23], 'Venus'], ['Escorpio', '♏', 'agua', [10, 23], 'Plutón'], ['Sagitario', '♐', 'fuego', [11, 22], 'Júpiter'],
+    ],
+    elementos: {
+        fuego: ['🔥', 'Pasión, impulso y entusiasmo'], tierra: ['🌱', 'Constancia, sensualidad y los pies en la tierra'],
+        aire: ['🌬️', 'Ideas, charla y libertad'], agua: ['🌊', 'Emoción, intuición y ternura'],
+    },
+    // Compatibilidad por par de elementos (orden alfabético): [base %, texto]
+    compatElementos: {
+        'agua-agua': [88, 'Dos océanos: se entienden sin hablar. Cuiden que la emoción no los inunde a los dos a la vez.'],
+        'agua-aire': [58, 'El aire piensa, el agua siente. Cuando se traducen, se enseñan muchísimo.'],
+        'agua-fuego': [56, 'Vapor puro: mucha química, algún que otro chispazo. La ternura apaga incendios.'],
+        'agua-tierra': [92, 'La tierra contiene y el agua nutre: juntos hacen florecer todo.'],
+        'aire-aire': [84, 'Charlas eternas e ideas locas. Les falta solo bajar algún plan a tierra.'],
+        'aire-fuego': [91, 'El aire aviva el fuego: aventura, risas y planes que se cumplen.'],
+        'aire-tierra': [57, 'Uno sueña, el otro construye. Si se escuchan, son imparables.'],
+        'fuego-fuego': [86, 'Dos fogatas: pasión garantizada. Túrnense para ceder.'],
+        'fuego-tierra': [60, 'El fuego empuja, la tierra sostiene. Paciencia de un lado, chispa del otro.'],
+        'tierra-tierra': [87, 'Una casa con cimientos: rutinas lindas, confianza total. Sorpréndanse de vez en cuando.'],
+    },
+    horoscopo: {
+        amor: [
+            'Un gesto chiquito va a tener un efecto enorme hoy.', 'Buen día para decir eso que venís pensando.', 'Alguien te extraña más de lo que te dice.',
+            'La paciencia hoy es la forma más linda de cariño.', 'Planear algo juntos va a encender la chispa.', 'Un recuerdo compartido los va a hacer reír.',
+            'Hoy conviene escuchar más que opinar.', 'Mimos dobles: el cielo lo recomienda.', 'Una sorpresa sencilla va a ser la mejor.',
+            'Si hay una cuenta pendiente, hoy se salda con un abrazo.', 'Venus te sonríe: estás irresistible.', 'Un mensaje inesperado te va a alegrar el día.',
+        ],
+        dia: [
+            'Energía alta a la mañana: aprovechala para lo difícil.', 'Ordená un rincón y vas a ordenar la cabeza.', 'Una idea que parecía loca hoy toma forma.',
+            'Bajá un cambio después del mediodía.', 'Buen día para aprender algo nuevo.', 'Cuidado con prometer de más.', 'Tu intuición está afiladísima.',
+            'Salir a caminar te va a cambiar el humor.', 'Algo que se trababa, hoy se destraba.', 'Día perfecto para terminar lo pendiente.',
+            'No te tomes nada personal hoy: no es con vos.', 'Una charla con alguien sabio te va a abrir la cabeza.',
+        ],
+        colores: ['dorado', 'rosa', 'violeta', 'turquesa', 'verde menta', 'rojo', 'celeste', 'naranja', 'blanco', 'lavanda', 'coral', 'azul noche'],
+    },
+    // Significados numerológicos
+    numeros: {
+        1: ['El Pionero', 'Iniciativa, independencia y ganas de abrir caminos.'],
+        2: ['El Diplomático', 'Sensibilidad, cooperación y armonía: nace para el amor de a dos.'],
+        3: ['El Creativo', 'Alegría, expresión y carisma: contagia buena onda.'],
+        4: ['El Constructor', 'Orden, esfuerzo y lealtad: construye cosas que duran.'],
+        5: ['El Aventurero', 'Libertad, cambio y curiosidad: la vida es un viaje.'],
+        6: ['El Protector', 'Hogar, cuidado y responsabilidad: ama cuidando.'],
+        7: ['El Sabio', 'Introspección, misterio y búsqueda de la verdad.'],
+        8: ['El Líder', 'Ambición, fuerza y capacidad de concretar.'],
+        9: ['El Humanista', 'Generosidad, compasión y mirada amplia.'],
+        11: ['El Intuitivo (maestro)', 'Inspiración y sensibilidad elevadas: ilumina a los demás.'],
+        22: ['El Gran Constructor (maestro)', 'Sueños enormes llevados a la realidad.'],
+        33: ['El Maestro del Amor (maestro)', 'Amor incondicional y entrega.'],
+    },
+    numerosPareja: {
+        1: 'Una pareja que se impulsa: cada uno brilla y el otro aplaude.', 2: 'La pareja más romántica: complicidad y ternura en todo.',
+        3: 'Una pareja divertida: risas, juegos y creatividad sin fin.', 4: 'Una pareja sólida: construyen paso a paso algo que dura.',
+        5: 'Una pareja aventurera: viajes, cambios y libertad compartida.', 6: 'Una pareja hogareña: se cuidan como nadie.',
+        7: 'Una pareja profunda: se entienden en silencio.', 8: 'Una pareja poderosa: juntos concretan lo que se propongan.',
+        9: 'Una pareja generosa: su amor se derrama sobre todo lo que tocan.', 11: 'Una pareja de almas: conexión casi mágica.',
+        22: 'Una pareja con un gran destino juntos.', 33: 'Una pareja de amor puro e incondicional.',
+    },
+});
+
+// ---------- Calendario maya (Sincronario de las 13 Lunas) ----------
+Object.assign(window.ORACULOS_DATOS, {
+    // [nombre, emoji, acción, poder (con artículo), esencia (con artículo), mensaje]
+    sellos: [
+        ['Dragón', '🐉', 'nutrir', 'el ser', 'el nacimiento', 'Energía de los comienzos y de la madre que nutre. Hoy todo lo que nace tiene fuerza: cuidá y dejate cuidar.'],
+        ['Viento', '🌬️', 'comunicar', 'el aliento', 'el espíritu', 'La palabra y el aliento. Decí lo que sentís con suavidad: lo que se habla con el corazón, llega.'],
+        ['Noche', '🌙', 'soñar', 'la intuición', 'la abundancia', 'La casa de los sueños. Escuchá la intuición y animate a soñar en grande: la abundancia empieza adentro.'],
+        ['Semilla', '🌱', 'atinar', 'la consciencia', 'el florecimiento', 'Lo que plantás hoy florece. Elegí bien dónde poner tu energía y tené paciencia.'],
+        ['Serpiente', '🐍', 'sobrevivir', 'el instinto', 'la fuerza vital', 'El cuerpo y el instinto. Escuchá lo que el cuerpo pide: movimiento, descanso, pasión.'],
+        ['Enlazador de Mundos', '🔗', 'igualar', 'la oportunidad', 'la muerte', 'Soltar para que llegue lo nuevo. Cierra un ciclo y se abre una puerta: aprovechá la oportunidad.'],
+        ['Mano', '✋', 'conocer', 'la curación', 'la realización', 'Las manos que sanan y hacen. Terminá lo empezado y regalá un abrazo que cure.'],
+        ['Estrella', '⭐', 'embellecer', 'el arte', 'la elegancia', 'Armonía y belleza. Embellecé algo: tu casa, un mensaje, un momento juntos.'],
+        ['Luna', '🌊', 'purificar', 'el flujo', 'el agua universal', 'Las emociones que fluyen. Dejá correr lo que sentís, como el agua: limpia y renueva.'],
+        ['Perro', '🐕', 'amar', 'la lealtad', 'el corazón', 'El sello del amor incondicional. Un día para el corazón: lealtad, ternura y compañía.'],
+        ['Mono', '🐒', 'jugar', 'la ilusión', 'la magia', 'El niño interior. No te tomes todo tan en serio: jugar también es sagrado.'],
+        ['Humano', '🧍', 'influenciar', 'la sabiduría', 'la libre voluntad', 'La libre voluntad. Elegí con sabiduría: tus decisiones de hoy pesan.'],
+        ['Caminante del Cielo', '🚶', 'explorar', 'la vigilancia', 'el espacio', 'El viajero. Explorá caminos nuevos, aunque sea a la vuelta de casa.'],
+        ['Mago', '🧙', 'encantar', 'la receptividad', 'la atemporalidad', 'La magia del presente. Hoy encantás sin esfuerzo: estate presente y receptivo/a.'],
+        ['Águila', '🦅', 'crear', 'la mente', 'la visión', 'La visión desde lo alto. Mirá el panorama completo antes de decidir.'],
+        ['Guerrero', '🗡️', 'cuestionar', 'la intrepidez', 'la inteligencia', 'El guerrero que pregunta. Animate a cuestionar lo de siempre y seguí tu propio camino.'],
+        ['Tierra', '🌍', 'evolucionar', 'la sincronía', 'la navegación', 'Las sincronías. Prestá atención a las "casualidades": te están marcando el rumbo.'],
+        ['Espejo', '🪞', 'reflejar', 'el orden', 'el sin fin', 'El espejo que no miente. Lo que te molesta del otro te habla de vos: miralo con amor.'],
+        ['Tormenta', '⛈️', 'catalizar', 'la energía', 'la autogeneración', 'La tormenta que limpia. Un cambio fuerte trae aire nuevo: no le tengas miedo.'],
+        ['Sol', '☀️', 'iluminar', 'la vida', 'el fuego universal', 'La luz y la vida. Brillá sin pedir permiso y compartí tu calor.'],
+    ],
+    // [nombre, acción en primera persona, poder en gerundio, esencia (del/de la), mensaje]
+    tonos: [
+        ['Magnético', 'Unifico', 'atrayendo', 'del propósito', 'Es un día para empezar: ¿cuál es tu propósito?'],
+        ['Lunar', 'Polarizo', 'estabilizando', 'del desafío', 'Aparece un desafío: equilibrá los opuestos.'],
+        ['Eléctrico', 'Activo', 'vinculando', 'del servicio', 'Activá y vinculá: ¿cómo podés ayudar?'],
+        ['Autoexistente', 'Defino', 'midiendo', 'de la forma', 'Dale forma a las cosas: ordená y medí.'],
+        ['Entonado', 'Otorgo poder', 'comandando', 'del resplandor', 'Tomá el mando de tu energía: brillá.'],
+        ['Rítmico', 'Organizo', 'equilibrando', 'de la igualdad', 'Buscá el equilibrio y un ritmo amable.'],
+        ['Resonante', 'Canalizo', 'inspirando', 'de la sintonización', 'Sintonizá: escuchá antes de hablar.'],
+        ['Galáctico', 'Armonizo', 'modelando', 'de la integridad', 'Que lo que pensás, decís y hacés vayan juntos.'],
+        ['Solar', 'Pulso', 'realizando', 'de la intención', 'Poné intención: lo que pulses, se realiza.'],
+        ['Planetario', 'Perfecciono', 'produciendo', 'de la manifestación', 'Las cosas se manifiestan: bajá los sueños a tierra.'],
+        ['Espectral', 'Disuelvo', 'divulgando', 'de la liberación', 'Soltá lo que pesa: liberarse es avanzar.'],
+        ['Cristal', 'Me dedico', 'universalizando', 'de la cooperación', 'Cooperá y compartí: juntos es mejor.'],
+        ['Cósmico', 'Perduro', 'trascendiendo', 'de la presencia', 'Cerrás un ciclo: agradecé y estate presente.'],
+    ],
+    coloresMaya: [['Rojo', 'inicia'], ['Blanco', 'refina'], ['Azul', 'transforma'], ['Amarillo', 'madura']],
+    // 13 lunas: [nombre, animal, pregunta]
+    lunas: [
+        ['Magnética', 'Murciélago', '¿Cuál es mi propósito?'], ['Lunar', 'Escorpión', '¿Cuál es mi desafío?'], ['Eléctrica', 'Venado', '¿Cómo puedo servir mejor?'],
+        ['Autoexistente', 'Búho', '¿Qué forma tomará mi servicio?'], ['Entonada', 'Pavo real', '¿Cómo puedo empoderarme?'], ['Rítmica', 'Lagartija', '¿Cómo equilibro mi vida?'],
+        ['Resonante', 'Mono', '¿Cómo sintonizo con los demás?'], ['Galáctica', 'Halcón', '¿Vivo lo que creo?'], ['Solar', 'Jaguar', '¿Cómo cumplo mi intención?'],
+        ['Planetaria', 'Perro', '¿Cómo perfecciono lo que hago?'], ['Espectral', 'Serpiente', '¿Cómo me libero?'], ['Cristal', 'Conejo', '¿Cómo me dedico a todo lo que vive?'],
+        ['Cósmica', 'Tortuga', '¿Cómo expando mi alegría y mi amor?'],
+    ],
+    plasmas: ['Dali', 'Seli', 'Gamma', 'Kali', 'Alfa', 'Limi', 'Silio'],
+    castillos: [['Rojo del Este', 'del Girar', 'el nacimiento'], ['Blanco del Norte', 'del Cruzar', 'la muerte y el renacer'], ['Azul del Oeste', 'del Quemar', 'la transformación'], ['Amarillo del Sur', 'del Dar', 'la maduración'], ['Verde Central', 'del Encantamiento', 'la sincronización']],
+});
+
+// ---------- Astrología: cartas natales (datos de grupovenus, zodíaco tropical) ----------
+// Cada planeta: [signo (0 = Aries … 11 = Piscis), grados, minutos, casa]
+Object.assign(window.ORACULOS_DATOS, {
+    cartas: {
+        nico: {
+            lugar: 'Córdoba', fecha: '4/1/1985', hora: '20:15',
+            p: { sol: [9, 14, 33, 7], luna: [2, 18, 34, 11], mercurio: [8, 21, 49, 6], venus: [11, 0, 46, 8], marte: [11, 8, 10, 8], jupiter: [9, 22, 22, 7], saturno: [7, 25, 6, 4], urano: [8, 15, 35, 5], neptuno: [9, 1, 37, 6], pluton: [7, 4, 26, 4], nodo: [1, 26, 34, 10], asc: [3, 13, 4, 1], mc: [1, 1, 12, 10] },
+            resumen: 'Sol en Capricornio en la casa 7, junto a Júpiter: alguien que se construye a través del vínculo, serio en el amor, protector y con ganas de armar algo que dure. La Luna en Géminis le pide charla, humor y novedad para sentirse bien. Venus y Marte en Piscis, en la casa 8, hablan de un amor romántico, intenso y muy entregado, que busca fundirse con el otro. El Ascendente en Cáncer lo muestra tierno, familiero y cuidador.',
+        },
+        carito: {
+            lugar: 'Quilmes', fecha: '3/7/1984', hora: '08:00',
+            p: { sol: [3, 11, 41, 1], luna: [5, 9, 21, 2], mercurio: [3, 23, 36, 1], venus: [3, 16, 30, 1], marte: [7, 12, 55, 4], jupiter: [9, 7, 35, 6], saturno: [7, 9, 46, 4], urano: [8, 10, 21, 5], neptuno: [8, 29, 43, 6], pluton: [6, 29, 19, 3], nodo: [2, 6, 3, 11], asc: [3, 10, 19, 1], mc: [1, 0, 29, 10] },
+            resumen: 'Sol, Mercurio, Venus y Ascendente en Cáncer, todos en la casa 1: Cáncer total. Sensible, intuitiva, protectora, con una memoria emocional enorme y un amor que se nota en cada detalle. Lo que siente se le ve en la cara. La Luna en Virgo la hace cuidar con hechos concretos: ordenar, ayudar, estar en lo práctico. Marte y Saturno en Escorpio, en la casa 4, le dan una fuerza profunda y leal, de raíces fuertes y emociones intensas que no muestra a cualquiera.',
+        },
+    },
+    // Lo más fuerte de la sinastría (escrito a mano para ustedes).
+    sinastriaDestacada: [
+        ['☉ ☍ AC', 'El Sol de Nico sobre el Descendente de Carito', 'El Descendente es el punto de la pareja. Que el Sol de Nico esté ahí es una de las marcas más clásicas de "esta es la persona": Carito ve en Nico exactamente lo que busca en un compañero.'],
+        ['☉ ☌ AC', 'El Sol de Carito sobre el Ascendente de Nico', 'Carito ilumina la forma de ser de Nico. Nico se siente visto, y con ella se anima a mostrarse tal cual es.'],
+        ['☉ ☍ ☉', 'Sol en Cáncer y Sol en Capricornio, opuestos', 'El eje de la casa y el mundo: Carito pone el nido y el corazón, Nico la estructura y el techo. Son polos que se atraen y se completan: juntos arman un hogar.'],
+        ['AC = AC', 'Los dos tienen Ascendente en Cáncer y Medio Cielo en Tauro', 'Miran la vida desde el mismo lugar: la familia, el cuidado, la seguridad y las cosas simples y lindas. Tienen el mismo "estilo" para encarar el mundo.'],
+        ['♀ ☍ ☉', 'La Venus de Carito frente al Sol de Nico', 'Un aspecto de atracción y de cariño: el amor de Carito apunta directo a quien Nico es en esencia.'],
+        ['♂ △ ♂', 'Marte en Escorpio y Marte en Piscis, en trígono', 'Los dos Martes en agua y en armonía: la pasión fluye, el deseo se entiende sin palabras y pelearse dura poco.'],
+    ],
+    astroSignos: [
+        // [nombre, glifo, elemento, modalidad, como Sol, como Luna, como Ascendente]
+        ['Aries', '♈', 'fuego', 'cardinal', 'Valiente, directo, con ganas de arrancar cosas.', 'Necesita acción y libertad; se enoja rápido y se le pasa rápido.', 'Se presenta con energía y espontaneidad.'],
+        ['Tauro', '♉', 'tierra', 'fijo', 'Estable, sensual, constante y leal.', 'Necesita calma, rutina, buena comida y abrazos.', 'Transmite paz, tranquilidad y buen gusto.'],
+        ['Géminis', '♊', 'aire', 'mutable', 'Curioso, charlatán, ingenioso y versátil.', 'Necesita hablar, reírse y aprender algo nuevo cada día.', 'Se muestra simpático, rápido y conversador.'],
+        ['Cáncer', '♋', 'agua', 'cardinal', 'Sensible, protector, familiero y muy intuitivo.', 'Necesita sentirse en casa, cuidado y querido.', 'Se muestra tierno, cálido y cuidador.'],
+        ['Leo', '♌', 'fuego', 'fijo', 'Generoso, creativo, con corazón grande y ganas de brillar.', 'Necesita sentirse admirado y que le demuestren el amor.', 'Entra a un lugar y se nota.'],
+        ['Virgo', '♍', 'tierra', 'mutable', 'Detallista, útil, trabajador y servicial.', 'Necesita orden y sentirse útil; cuida con hechos.', 'Se muestra prolijo, atento y discreto.'],
+        ['Libra', '♎', 'aire', 'cardinal', 'Encantador, justo, romántico, busca la armonía.', 'Necesita paz, belleza y compañía.', 'Se muestra amable, elegante y diplomático.'],
+        ['Escorpio', '♏', 'agua', 'fijo', 'Intenso, profundo, magnético y leal.', 'Siente todo con intensidad; necesita confianza total.', 'Se muestra misterioso y magnético.'],
+        ['Sagitario', '♐', 'fuego', 'mutable', 'Optimista, aventurero, filósofo y libre.', 'Necesita libertad, viajes y horizonte.', 'Se muestra alegre, franco y entusiasta.'],
+        ['Capricornio', '♑', 'tierra', 'cardinal', 'Responsable, ambicioso, paciente y constructor.', 'Necesita seguridad y metas claras; cuida en silencio.', 'Se muestra serio, maduro y confiable.'],
+        ['Acuario', '♒', 'aire', 'fijo', 'Original, libre, amigo de sus amigos.', 'Necesita espacio y que respeten su manera de ser.', 'Se muestra distinto, abierto y moderno.'],
+        ['Piscis', '♓', 'agua', 'mutable', 'Soñador, compasivo, artista y muy sensible.', 'Necesita fantasía, música y conexión espiritual.', 'Se muestra dulce, suave y empático.'],
+    ],
+    // [nombre, glifo, qué representa]
+    astroPlanetas: {
+        sol: ['Sol', '☉', 'la esencia y la identidad'], luna: ['Luna', '☽', 'las emociones y lo que necesita para sentirse bien'],
+        mercurio: ['Mercurio', '☿', 'la mente y la forma de comunicarse'], venus: ['Venus', '♀', 'el amor, el placer y lo que le gusta'],
+        marte: ['Marte', '♂', 'el deseo, la energía y la forma de actuar'], jupiter: ['Júpiter', '♃', 'la suerte y dónde crece'],
+        saturno: ['Saturno', '♄', 'las responsabilidades y lo que construye con tiempo'], urano: ['Urano', '♅', 'los cambios y la originalidad'],
+        neptuno: ['Neptuno', '♆', 'los sueños y la inspiración'], pluton: ['Plutón', '♇', 'las transformaciones profundas'],
+        nodo: ['Nodo Norte', '☊', 'el camino de crecimiento de esta vida'], asc: ['Ascendente', 'AC', 'cómo se muestra y cómo lo ven'], mc: ['Medio Cielo', 'MC', 'la vocación y las metas'],
+    },
+    astroCasas: ['la personalidad y el cuerpo', 'el dinero y lo que valora', 'la comunicación, los hermanos y el barrio', 'el hogar, la familia y las raíces',
+        'el amor, la creatividad y el juego', 'el trabajo diario y la salud', 'la pareja y los vínculos', 'la intimidad y las transformaciones',
+        'los viajes y las creencias', 'la carrera y las metas', 'los amigos y los proyectos', 'el mundo interior y lo espiritual'],
+    // [nombre, glifo, ángulo, orbe, armónico, frase]
+    astroAspectos: [
+        ['conjunción', '☌', 0, 9, 0, 'se funden: energía potente y unida'],
+        ['sextil', '⚹', 60, 5, 1, 'se ayudan: una oportunidad fácil de aprovechar'],
+        ['cuadratura', '□', 90, 8, -1, 'se desafían: chispa, roce y crecimiento'],
+        ['trígono', '△', 120, 8, 1, 'fluyen: armonía natural, sin esfuerzo'],
+        ['oposición', '☍', 180, 8, -0.5, 'se atraen como polos: se completan y se equilibran'],
+    ],
+    fasesLuna: ['Luna nueva 🌑', 'Luna creciente 🌒', 'Cuarto creciente 🌓', 'Gibosa creciente 🌔', 'Luna llena 🌕', 'Gibosa menguante 🌖', 'Cuarto menguante 🌗', 'Luna menguante 🌘'],
+});
+
+// ---------- Horóscopo chino ----------
+Object.assign(window.ORACULOS_DATOS, {
+    // [nombre, emoji, carácter, cómo es, en el amor]
+    animalesChinos: [
+        ['Rata', '🐀', '子', 'Ingeniosa, encantadora, rápida para ver oportunidades y muy leal a los suyos.', 'Romántica y protectora: cuando ama, guarda y cuida todo para su pareja.'],
+        ['Buey', '🐂', '丑', 'Paciente, trabajador, confiable y de palabra.', 'Constante y fiel; demuestra el amor con hechos, no con discursos.'],
+        ['Tigre', '🐅', '寅', 'Valiente, apasionado, rebelde y generoso.', 'Intenso y aventurero; necesita emoción y libertad.'],
+        ['Conejo', '🐇', '卯', 'Dulce, diplomático, sensible y con buen gusto.', 'Tierno y hogareño; busca paz y armonía en la pareja.'],
+        ['Dragón', '🐉', '辰', 'Carismático, seguro, con energía de líder y mucha suerte.', 'Apasionado y magnético; ama a lo grande.'],
+        ['Serpiente', '🐍', '巳', 'Sabia, intuitiva, elegante y misteriosa.', 'Seductora y profunda; cuando elige, elige para siempre.'],
+        ['Caballo', '🐎', '午', 'Libre, alegre, inquieto y lleno de energía.', 'Enamoradizo y fogoso; necesita movimiento y aventuras de a dos.'],
+        ['Cabra', '🐐', '未', 'Artista, amable, soñadora y compasiva.', 'Romántica y cariñosa; florece cuando se siente segura.'],
+        ['Mono', '🐒', '申', 'Divertido, ingenioso, curioso y muy hábil.', 'Juguetón y seductor; necesita reírse con su pareja.'],
+        ['Gallo', '🐓', '酉', 'Honesto, detallista, trabajador y orgulloso.', 'Leal y atento a los detalles; le gusta lucirse con quien ama.'],
+        ['Perro', '🐕', '戌', 'Leal, justo, protector y de buen corazón.', 'Fiel como ninguno; da todo por la persona que ama.'],
+        ['Cerdo', '🐖', '亥', 'Generoso, sincero, disfrutón y bondadoso.', 'Tierno y entregado; ama los placeres compartidos.'],
+    ],
+    // [carácter, elemento, yang?]
+    troncosChinos: [['甲', 'Madera', 1], ['乙', 'Madera', 0], ['丙', 'Fuego', 1], ['丁', 'Fuego', 0], ['戊', 'Tierra', 1], ['己', 'Tierra', 0], ['庚', 'Metal', 1], ['辛', 'Metal', 0], ['壬', 'Agua', 1], ['癸', 'Agua', 0]],
+    ramasElemento: ['Agua', 'Tierra', 'Madera', 'Madera', 'Tierra', 'Fuego', 'Fuego', 'Tierra', 'Metal', 'Metal', 'Tierra', 'Agua'],
+    // [emoji, carácter, color, qué aporta]
+    elementosChinos: {
+        Madera: ['🌳', '木', '#6fbf73', 'crecimiento, creatividad y generosidad'],
+        Fuego: ['🔥', '火', '#ff7043', 'pasión, alegría y entusiasmo'],
+        Tierra: ['⛰️', '土', '#d4a45a', 'estabilidad, paciencia y cuidado'],
+        Metal: ['⚔️', '金', '#cfd8dc', 'determinación, orden y justicia'],
+        Agua: ['💧', '水', '#5c9ded', 'intuición, sabiduría y adaptación'],
+    },
+    // Año nuevo chino [año, mes, día]
+    anioNuevoChino: { 1980: [2, 16], 1981: [2, 5], 1982: [1, 25], 1983: [2, 13], 1984: [2, 2], 1985: [2, 20], 1986: [2, 9], 1987: [1, 29], 1988: [2, 17], 1989: [2, 6],
+        1990: [1, 27], 1991: [2, 15], 1992: [2, 4], 1993: [1, 23], 1994: [2, 10], 1995: [1, 31], 1996: [2, 19], 1997: [2, 7], 1998: [1, 28], 1999: [2, 16],
+        2000: [2, 5], 2001: [1, 24], 2002: [2, 12], 2003: [2, 1], 2004: [1, 22], 2005: [2, 9], 2006: [1, 29], 2007: [2, 18], 2008: [2, 7], 2009: [1, 26],
+        2010: [2, 14], 2011: [2, 3], 2012: [1, 23], 2013: [2, 10], 2014: [1, 31], 2015: [2, 19], 2016: [2, 8], 2017: [1, 28], 2018: [2, 16], 2019: [2, 5],
+        2020: [1, 25], 2021: [2, 12], 2022: [2, 1], 2023: [1, 22], 2024: [2, 10], 2025: [1, 29], 2026: [2, 17], 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3] },
+    // Cómo le va a cada animal el día según el animal del día.
+    diaChino: {
+        igual: 'Día de tu propio animal: estás en tu salsa, todo se acomoda a tu ritmo.',
+        trino: 'Día de un animal aliado: la suerte acompaña, buen día para proponer y concretar.',
+        amigo: 'Día de tu amigo secreto: llegan ayudas inesperadas y momentos dulces.',
+        choque: 'Día de choque: paciencia, evitá discusiones y decisiones apuradas.',
+        neutro: 'Día tranquilo: ni viento a favor ni en contra, ideal para lo cotidiano.',
+    },
+    anioRata2026: 'El 2026 es año del Caballo de Fuego, y el Caballo es el opuesto de la Rata: en astrología china se dice que la Rata "choca con el Tai Sui". Es un año de movimiento y cambios, de esos que sacuden la rutina. El consejo: no forzar nada, cuidarse el uno al otro, ahorrar energía y apoyarse en la pareja. Lo bueno es que son dos Ratas: juntas se cuidan las espaldas como nadie.',
+});

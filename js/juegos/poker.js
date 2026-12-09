@@ -16,7 +16,7 @@ function nuevaManoPoker(fichas, repartidor, mano) {
     const chica = Math.min(CHICA_POKER, f[repartidor]), grande = Math.min(GRANDE_POKER, f[otro]);
     f[repartidor] -= chica; f[otro] -= grande;
     const apuesta = { [repartidor]: chica, [otro]: grande };
-    return { etapa: 'apuestas', fichas: f, cartas, tablero, apuesta, aportado: { ...apuesta }, pozo: 0, calle: 0, actuo: { nico: false, carito: false },
+    return { etapa: 'apuestas', fichas: f, cartas, tablero, apuesta, aportado: { ...apuesta }, pozo: 0, calle: 0, subida: GRANDE_POKER, actuo: { nico: false, carito: false },
         repartidor, turno: repartidor, mano, resultado: null, ultimaAccion: null };
 }
 function finManoPoker(e, cambios, ganador, porRetiro) {
@@ -49,12 +49,18 @@ function avanzarPoker(e, c) {
     const yo = miIdentidad, el = miRival;
     const igual = est.apuesta[yo] === est.apuesta[el];
     const sinFichas = est.fichas[yo] === 0 || est.fichas[el] === 0;
-    const terminada = est.actuo[yo] && est.actuo[el] && (igual || sinFichas);
+    // Con alguien sin fichas ya no hay nada más que apostar si el que sí
+    // tiene igualó (o superó) lo del otro; si no, tiene que responder.
+    let terminada;
+    if (sinFichas) {
+        const q = est.fichas[yo] > 0 ? yo : (est.fichas[el] > 0 ? el : null);
+        terminada = q === null || est.apuesta[q] >= est.apuesta[q === yo ? el : yo];
+    } else terminada = est.actuo[yo] && est.actuo[el] && igual;
     if (!terminada) return { ...c, turno: el };
     const pozo = est.pozo + est.apuesta.nico + est.apuesta.carito;
     if (est.calle >= 3 || sinFichas) return finManoPoker(e, { ...c, pozo, apuesta: { nico: 0, carito: 0 } }, null, null);
     const primero = est.repartidor === 'nico' ? 'carito' : 'nico';
-    return { ...c, pozo, apuesta: { nico: 0, carito: 0 }, calle: est.calle + 1, actuo: { nico: false, carito: false }, turno: primero };
+    return { ...c, pozo, apuesta: { nico: 0, carito: 0 }, calle: est.calle + 1, subida: GRANDE_POKER, actuo: { nico: false, carito: false }, turno: primero };
 }
 
 const Poker = JuegoTurnos.crear({
@@ -81,7 +87,8 @@ const Poker = JuegoTurnos.crear({
         if (e.fase === 'jugando' && e.etapa === 'apuestas' && c.miTurno) {
             const falta = e.apuesta[el] - e.apuesta[yo];
             const pozoTotal = e.pozo + e.apuesta.nico + e.apuesta.carito;
-            const subidas = [...new Set([e.apuesta[el] + Math.max(GRANDE_POKER, falta) * 2, e.apuesta[el] + Math.max(GRANDE_POKER, Math.round(pozoTotal * 0.75))])]
+            const minimo = e.apuesta[el] + Math.max(GRANDE_POKER, e.subida || GRANDE_POKER);
+            const subidas = [...new Set([minimo, Math.max(minimo, e.apuesta[el] + Math.round(pozoTotal * 0.75))])]
                 .filter(x => x - e.apuesta[yo] < e.fichas[yo] && x > e.apuesta[el] && e.fichas[el] > 0);
             h += `<div class="panel"><div class="btn-fila acciones-poker">
                 ${falta > 0 ? `<button class="btn-secundario" onclick="accionPoker('retirarse')">🏳️ Retirarse</button>` : ''}
@@ -145,8 +152,23 @@ async function accionPoker(tipo, hasta) {
         if (tipo === 'retirarse') return finManoPoker(e, { actuo, ultimaAccion: `${nombreJugador(yo)} se retiró.` }, el, yo);
         if (tipo === 'pasar') { if (falta !== 0) return null; texto = 'pasó'; }
         else if (tipo === 'igualar') { if (falta <= 0) return null; poner(falta); texto = fichas[yo] === 0 ? 'igualó con todo' : `igualó ${falta}`; }
-        else if (tipo === 'subir') { if (!(hasta > apuesta[el]) || hasta - apuesta[yo] > fichas[yo]) return null; poner(hasta - apuesta[yo]); actuo[el] = false; texto = `subió a ${apuesta[yo]}`; }
-        else if (tipo === 'todo') { poner(fichas[yo]); if (apuesta[yo] > apuesta[el]) actuo[el] = false; texto = '¡fue all-in! 🔥'; }
+        else if (tipo === 'subir') {
+            // La subida mínima es la última subida de la calle (o la ciega grande);
+            // si piden menos se sube al mínimo, y si no alcanzan las fichas es all-in.
+            if (!(hasta > apuesta[el]) || fichas[el] === 0) return null;
+            const objetivo = Math.min(Math.max(hasta, apuesta[el] + Math.max(GRANDE_POKER, e.subida || GRANDE_POKER)), apuesta[yo] + fichas[yo]);
+            if (!(objetivo > apuesta[el])) return null;
+            poner(objetivo - apuesta[yo]); actuo[el] = false; texto = `subió a ${apuesta[yo]}`;
+            return avanzarPoker(e, { fichas, apuesta, aportado, actuo, subida: Math.max(e.subida || GRANDE_POKER, apuesta[yo] - apuesta[el]), ultimaAccion: `${nombreJugador(yo)} ${texto}` });
+        }
+        else if (tipo === 'todo') {
+            // Si el rival ya está all-in, sólo se pone lo necesario para igualar.
+            poner(fichas[el] === 0 ? Math.max(0, falta) : fichas[yo]);
+            let nueva = e.subida || GRANDE_POKER;
+            if (apuesta[yo] > apuesta[el]) { actuo[el] = false; nueva = Math.max(nueva, apuesta[yo] - apuesta[el]); }
+            texto = '¡fue all-in! 🔥';
+            return avanzarPoker(e, { fichas, apuesta, aportado, actuo, subida: nueva, ultimaAccion: `${nombreJugador(yo)} ${texto}` });
+        }
         else return null;
         return avanzarPoker(e, { fichas, apuesta, aportado, actuo, ultimaAccion: `${nombreJugador(yo)} ${texto}` });
     });

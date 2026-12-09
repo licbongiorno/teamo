@@ -7,8 +7,8 @@
     // Los textos (oraculos-datos.js) se bajan en paralelo con este archivo:
     // se toman recién al abrir un oráculo.
     let D = window.ORACULOS_DATOS;
-    const ICONOS = { tarot: '🔮', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱' };
-    const NOMBRES = { tarot: 'Tarot', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica' };
+    const ICONOS = { tarot: '🔮', cartadeldia: '🌅', signos: '♌', numerologia: '🔢', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱', maya: '🌀', astrologia: '🪐', chino: '🧧' };
+    const NOMBRES = { tarot: 'Tarot', cartadeldia: 'Carta del día', signos: 'Signos', numerologia: 'Numerología', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica', maya: 'Calendario maya', astrologia: 'Carta natal', chino: 'Horóscopo chino' };
 
     const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const azar = (n) => Math.floor(Math.random() * n);
@@ -27,7 +27,7 @@
         D = window.ORACULOS_DATOS;
         if (!document.getElementById('css-oraculos')) {
             const l = document.createElement('link');
-            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=2';
+            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=6';
             document.head.appendChild(l);
         }
         if (!document.getElementById('or-defs')) {
@@ -59,6 +59,9 @@
             });
         } catch (e) { console.warn('No se pudo guardar la tirada', e); }
     }
+    // Último historial dibujado: las pantallas que se redibujan solas
+    // (signos, numerología) lo reponen sin esperar otro cambio.
+    let _histHtml = '';
     function escucharHistorial(id) {
         if (window._unsubOraculos) window._unsubOraculos();
         if (!window.onSnapshot || !window.db) return;
@@ -67,8 +70,8 @@
             if (!caja) return;
             const h = (snap.exists() && snap.data().historial) || [];
             const ult = h.slice(-6).reverse();
-            if (!ult.length) { caja.innerHTML = '<div class="texto-tenue or-hist-vacio">Todavía no hay tiradas. ¡Estrenen el oráculo!</div>'; return; }
-            caja.innerHTML = ult.map((t) => `<div class="or-hist-item ${t.quien === yo() ? 'mio' : ''}">
+            if (!ult.length) { _histHtml = caja.innerHTML = '<div class="texto-tenue or-hist-vacio">Todavía no hay tiradas. ¡Estrenen el oráculo!</div>'; return; }
+            _histHtml = caja.innerHTML = ult.map((t) => `<div class="or-hist-item ${t.quien === yo() ? 'mio' : ''}">
                 <span class="or-hist-ico">${ICONOS[t.tipo] || '✨'}</span>
                 <div><b>${esc(nombre(t.quien))}</b> · ${esc(NOMBRES[t.tipo] || t.tipo)} <span class="texto-tenue">${hace(t.ts)}</span>
                 ${t.pregunta ? `<div class="or-hist-preg">“${esc(t.pregunta)}”</div>` : ''}
@@ -85,7 +88,7 @@
         const d = Math.round(h / 24);
         return `hace ${d} día${d === 1 ? '' : 's'}`;
     }
-    const bloqueHistorial = (id) => `<details class="panel or-hist" open><summary>📜 Lo que les salió últimamente</summary><div id="or-hist-${id}"><div class="texto-tenue">Cargando…</div></div></details>`;
+    const bloqueHistorial = (id) => `<details class="panel or-hist" open><summary>📜 Lo que les salió últimamente</summary><div id="or-hist-${id}">${_histHtml || '<div class="texto-tenue">Cargando…</div>'}</div></details>`;
     const campoPregunta = (id, ph) => `<input type="text" id="or-preg-${id}" class="input-buscador or-preg" maxlength="140" placeholder="${esc(ph)}" autocomplete="off">`;
     const otrosOraculos = (id) => `<div class="or-otros">${Object.keys(ICONOS).filter((k) => k !== id).map((k) => `<button class="or-chip" onclick="abrirJuego('${k}')">${ICONOS[k]} ${NOMBRES[k]}</button>`).join('')}</div>`;
 
@@ -670,13 +673,766 @@
         guardarTirada('bolamagica', resp, '', preg);
     }
 
+
+    // =====================================================================
+    // PERFILES (fecha de nacimiento y nombre completo, compartidos)
+    // =====================================================================
+    // Fechas de nacimiento de base (se pueden cambiar desde cada oráculo).
+    const NAC_BASE = { nico: { nac: '1985-01-04', hora: '20:15' }, carito: { nac: '1984-07-03', hora: '08:00' } };
+    let PERFILES = { nico: { ...NAC_BASE.nico }, carito: { ...NAC_BASE.carito } };
+    let _delDia = {};
+    function escucharPerfiles(alCambiar) {
+        if (window._unsubOraculosPerfiles) window._unsubOraculosPerfiles();
+        if (!window.onSnapshot || !window.db) { alCambiar(); return; }
+        window._unsubOraculosPerfiles = window.onSnapshot(refOr(), (snap) => {
+            const d = snap.exists() ? snap.data() : {};
+            const guardados = d.perfiles || {};
+            PERFILES = {};
+            ['nico', 'carito'].forEach((q) => { PERFILES[q] = { ...NAC_BASE[q], ...(guardados[q] || {}) }; });
+            _delDia = d.cartaDelDia || {};
+            alCambiar();
+        }, () => alCambiar());
+    }
+    async function guardarPerfil(campos) {
+        if (!yo() || !window.runTransaction) return;
+        try {
+            await window.runTransaction(window.db, async (tx) => {
+                const s = await tx.get(refOr());
+                const perfiles = (s.exists() && s.data().perfiles) || {};
+                perfiles[yo()] = { ...(perfiles[yo()] || {}), ...campos };
+                tx.set(refOr(), { perfiles }, { merge: true });
+            });
+        } catch (e) { console.warn('No se pudo guardar el perfil', e); }
+    }
+    function hoyClave() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function hash(t) { let h = 2166136261; for (const ch of String(t)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+    const fechaLinda = (iso) => { if (!iso) return ''; const [a, m, d] = iso.split('-').map(Number); return `${d}/${m}/${a}`; };
+    function formularioPerfil(id, pideNombre) {
+        const p = PERFILES[yo()] || {};
+        return `<div class="or-perfil">
+            ${pideNombre ? `<label>Tu nombre completo<input type="text" id="or-nombre-${id}" class="input-buscador or-preg" maxlength="60" value="${esc(p.nombreCompleto || '')}" placeholder="Como figura en tu documento"></label>` : ''}
+            <label>Tu fecha de nacimiento<input type="date" id="or-nac-${id}" class="input-buscador or-preg" value="${esc(p.nac || '')}"></label>
+            <button class="btn-principal" onclick="oraculos.guardarDatos('${id}')">Guardar mis datos ✨</button>
+        </div>`;
+    }
+    async function guardarDatos(id) {
+        const nac = document.getElementById('or-nac-' + id)?.value || '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(nac)) { document.getElementById('or-nac-' + id)?.classList.add('falta'); return; }
+        const campos = { nac };
+        const nomInp = document.getElementById('or-nombre-' + id);
+        if (nomInp) campos.nombreCompleto = nomInp.value.trim().slice(0, 60);
+        vib(12); sonar('acierto');
+        await guardarPerfil(campos);
+    }
+
+    // =====================================================================
+    // SIGNOS: compatibilidad y horóscopo del día
+    // =====================================================================
+    function signoDe(iso) {
+        if (!iso) return null;
+        const [, m, d] = iso.split('-').map(Number);
+        const orden = [...D.signos].sort((a, b) => a[3][0] - b[3][0] || a[3][1] - b[3][1]);
+        let sig = D.signos[0]; // Capricornio (fin y principio del año)
+        orden.forEach((sg) => { if (m > sg[3][0] || (m === sg[3][0] && d >= sg[3][1])) sig = sg; });
+        if (m === 12 && d >= 22) sig = D.signos[0];
+        return sig;
+    }
+    // Rueda zodiacal con los dos signos marcados.
+    function ruedaZodiaco(a, b) {
+        const orden = ['Aries', 'Tauro', 'Géminis', 'Cáncer', 'Leo', 'Virgo', 'Libra', 'Escorpio', 'Sagitario', 'Capricornio', 'Acuario', 'Piscis'];
+        const colorEl = { fuego: '#ff8a5c', tierra: '#9ccc65', aire: '#b3e5fc', agua: '#7986cb' };
+        const pos = (nom) => { const i = orden.indexOf(nom); const ang = (-90 + i * 30 + 15) * Math.PI / 180; return [100 + 74 * Math.cos(ang), 100 + 74 * Math.sin(ang)]; };
+        const sectores = orden.map((nom, i) => {
+            const sg = D.signos.find((x) => x[0] === nom);
+            const a1 = (-90 + i * 30) * Math.PI / 180, a2 = (-90 + (i + 1) * 30) * Math.PI / 180;
+            const p = (r, an) => `${(100 + r * Math.cos(an)).toFixed(1)} ${(100 + r * Math.sin(an)).toFixed(1)}`;
+            const [gx, gy] = pos(nom);
+            const activo = (a && a[0] === nom) || (b && b[0] === nom);
+            return `<path d="M${p(60, a1)} L${p(92, a1)} A92 92 0 0 1 ${p(92, a2)} L${p(60, a2)} A60 60 0 0 0 ${p(60, a1)}Z" fill="${colorEl[sg[2]]}" fill-opacity="${activo ? '.55' : '.12'}" stroke="#e0b453" stroke-opacity=".5" stroke-width=".6"/>
+                <text x="${gx.toFixed(1)}" y="${(gy + 5).toFixed(1)}" class="or-glifo ${activo ? 'activo' : ''}">${sg[1]}&#xFE0E;</text>`;
+        }).join('');
+        let linea = '';
+        if (a && b) { const [x1, y1] = pos(a[0]), [x2, y2] = pos(b[0]); linea = `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q100 100 ${x2.toFixed(1)} ${y2.toFixed(1)}" class="or-hilo"/>`; }
+        return `<svg viewBox="0 0 200 200" class="or-rueda-zodiaco">
+            <circle cx="100" cy="100" r="96" fill="none" stroke="url(#orG-oro)" stroke-width="1.4"/>${sectores}
+            <circle cx="100" cy="100" r="58" fill="#120b26" stroke="url(#orG-oro)" stroke-width="1"/>
+            <g fill="none" stroke="url(#orG-oro)" stroke-width=".7" opacity=".7">${rayos(100, 100, 40, 56, 24)}</g>
+            ${linea}
+            <circle cx="100" cy="100" r="16" fill="url(#orG-oro)" filter="url(#or-brillo)"/>${luna(100, 100, 9).replace(relleno, 'fill="#120b26" stroke="none"')}
+        </svg>`;
+    }
+    function iniciarSignos() {
+        asegurarRecursos();
+        escucharPerfiles(renderSignos);
+        escucharHistorial('signos');
+    }
+    function horoscopoDe(sg, quien) {
+        const h = hash(hoyClave() + sg[0] + quien), H = D.horoscopo;
+        return { amor: H.amor[h % H.amor.length], dia: H.dia[(h >>> 5) % H.dia.length], color: H.colores[(h >>> 9) % H.colores.length], numero: 1 + (h >>> 13) % 99, estrellas: 3 + (h >>> 3) % 3 };
+    }
+    function renderSignos() {
+        const c = cont('signos');
+        if (!c) return;
+        const sYo = signoDe(PERFILES[yo()]?.nac), sOtro = signoDe(PERFILES[elOtro()]?.nac);
+        const tarjeta = (q, sg) => {
+            if (!sg) return `<div class="or-signo-tarjeta vacia"><div class="or-signo-glifo">?</div><b>${esc(nombre(q))}</b><div class="texto-tenue">${q === yo() ? 'Cargá tu fecha abajo' : 'Todavía no cargó su fecha'}</div></div>`;
+            const [nom, gl, el, , reg] = sg;
+            return `<div class="or-signo-tarjeta el-${el}"><div class="or-signo-glifo">${gl}&#xFE0E;</div><b>${esc(nombre(q))}</b><div>${nom}</div>
+                <div class="texto-tenue">${D.elementos[el][0]} ${el} · regido por ${reg}</div></div>`;
+        };
+        let compat = '';
+        if (sYo && sOtro) {
+            const clave = [sYo[2], sOtro[2]].sort().join('-');
+            const [base, txt] = D.compatElementos[clave];
+            const pct = Math.max(40, Math.min(99, base + (hash([sYo[0], sOtro[0]].sort().join()) % 11) - 5));
+            compat = `<div class="or-compat"><div class="or-compat-titulo">${sYo[1]}&#xFE0E; ${esc(sYo[0])} + ${esc(sOtro[0])} ${sOtro[1]}&#xFE0E;</div>
+                <div class="or-medidor"><div class="or-medidor-barra" style="--p:${pct}%"></div><span>${pct}%</span></div>
+                <div>${esc(txt)}</div>
+                <div class="texto-tenue or-ayuda">${D.elementos[sYo[2]][0]} ${esc(D.elementos[sYo[2]][1])} · ${D.elementos[sOtro[2]][0]} ${esc(D.elementos[sOtro[2]][1])}</div></div>`;
+        }
+        const horo = (q, sg) => {
+            if (!sg) return '';
+            const h = horoscopoDe(sg, q);
+            return `<div class="or-lectura-item"><div class="or-lectura-pos">${sg[1]}&#xFE0E; ${esc(sg[0])} · ${esc(nombre(q))}</div>
+                <div class="or-estrellas">${'★'.repeat(h.estrellas)}${'☆'.repeat(5 - h.estrellas)}</div>
+                <div>💞 ${esc(h.amor)}</div><div>☀️ ${esc(h.dia)}</div>
+                <div class="texto-tenue">Color: ${h.color} · Número: ${h.numero}</div></div>`;
+        };
+        const hoy = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+        c.innerHTML = `<div class="or-escena or-escena-signos">
+                <div class="or-titulo">Signos</div>
+                <div class="or-sub">Compatibilidad astral y horóscopo del día</div>
+                ${ruedaZodiaco(sYo, sOtro)}
+                <div class="or-signos-par">${tarjeta(yo(), sYo)}<div class="or-mas">💫</div>${tarjeta(elOtro(), sOtro)}</div>
+                ${compat}
+            </div>
+            ${sYo || sOtro ? `<div class="panel or-lectura"><div class="or-lectura-pos">Horóscopo de hoy · ${esc(hoy)}</div>${horo(yo(), sYo)}${horo(elOtro(), sOtro)}</div>` : ''}
+            <details class="panel" ${sYo ? '' : 'open'}><summary>🎂 ${sYo ? 'Cambiar mi fecha' : 'Cargá tu fecha de nacimiento'}</summary>${formularioPerfil('signos', false)}</details>
+            ${bloqueHistorial('signos')}${otrosOraculos('signos')}`;
+    }
+
+    // =====================================================================
+    // NUMEROLOGÍA
+    // =====================================================================
+    function reducir(n) { while (n > 9 && n !== 11 && n !== 22 && n !== 33) n = String(n).split('').reduce((a, b) => a + Number(b), 0); return n; }
+    const caminoDeVida = (iso) => iso ? reducir(iso.replace(/-/g, '').split('').reduce((a, b) => a + Number(b), 0)) : null;
+    function numeroNombre(nom) {
+        if (!nom) return null;
+        const limpio = nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+        if (!limpio) return null;
+        return reducir(limpio.split('').reduce((a, ch) => a + ((ch.charCodeAt(0) - 65) % 9) + 1, 0));
+    }
+    function medallonNumero(n, etiqueta) {
+        return `<div class="or-num-medallon"><svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="56" fill="#140b26" stroke="url(#orG-oro)" stroke-width="1.6"/>
+            <g fill="none" stroke="url(#orG-oro)" stroke-width=".7" opacity=".55">${[0, 1, 2, 3, 4, 5].map((i) => { const a = i * Math.PI / 3; return `<circle cx="${(60 + 20 * Math.cos(a)).toFixed(1)}" cy="${(60 + 20 * Math.sin(a)).toFixed(1)}" r="20"/>`; }).join('')}<circle cx="60" cy="60" r="20"/><circle cx="60" cy="60" r="40"/></g>
+            <text x="60" y="${n > 9 ? 74 : 76}" class="or-num-grande">${n ?? '?'}</text></svg><div class="or-num-etiqueta">${esc(etiqueta)}</div></div>`;
+    }
+    function iniciarNumerologia() {
+        asegurarRecursos();
+        escucharPerfiles(renderNumerologia);
+        escucharHistorial('numerologia');
+    }
+    function renderNumerologia() {
+        const c = cont('numerologia');
+        if (!c) return;
+        const datos = (q) => { const p = PERFILES[q] || {}; return { vida: caminoDeVida(p.nac), alma: numeroNombre(p.nombreCompleto || nombre(q)), p }; };
+        const a = datos(yo()), b = datos(elOtro());
+        const bloque = (q, d) => `<div class="or-num-persona"><b>${esc(nombre(q))}</b>
+            <div class="or-num-fila">${medallonNumero(d.vida, 'Camino de vida')}${medallonNumero(d.alma, 'Nombre')}</div>
+            ${d.vida ? `<div class="or-lectura-nom">${esc(D.numeros[d.vida][0])}</div><div>${esc(D.numeros[d.vida][1])}</div>` : `<div class="texto-tenue">${q === yo() ? 'Cargá tu fecha abajo' : 'Todavía no cargó su fecha'}</div>`}
+            ${d.alma ? `<div class="texto-tenue or-ayuda">Por el nombre${d.p.nombreCompleto ? '' : ' (corto)'}: ${esc(D.numeros[d.alma][0])}</div>` : ''}</div>`;
+        let pareja = '';
+        if (a.vida && b.vida) {
+            const np = reducir(a.vida + b.vida);
+            pareja = `<div class="or-compat">${medallonNumero(np, 'Número de la pareja')}<div class="or-lectura-nom">${esc(D.numeros[np][0])}</div><div>${esc(D.numerosPareja[np])}</div></div>`;
+        }
+        c.innerHTML = `<div class="or-escena or-escena-numeros">
+                <div class="or-titulo">Numerología</div>
+                <div class="or-sub">Los números escondidos en sus fechas y sus nombres</div>
+                ${pareja}
+                <div class="or-num-par">${bloque(yo(), a)}${bloque(elOtro(), b)}</div>
+            </div>
+            <details class="panel" ${a.p.nac ? '' : 'open'}><summary>✍️ ${a.p.nac ? 'Cambiar mis datos' : 'Cargá tus datos'}</summary>${formularioPerfil('numerologia', true)}
+                <div class="texto-tenue or-ayuda">El camino de vida suma todos los dígitos de tu fecha. El del nombre usa la tabla pitagórica (A=1, B=2… I=9, J=1…).</div></details>
+            ${bloqueHistorial('numerologia')}${otrosOraculos('numerologia')}`;
+    }
+
+    // =====================================================================
+    // CARTA DEL DÍA (una por persona por día, la misma todo el día)
+    // =====================================================================
+    function cartaDelDia(q) { const h = hash('carta' + hoyClave() + q); return { n: h % 22, inv: (h >>> 8) % 10 < 3 }; }
+    function iniciarCartaDelDia() {
+        asegurarRecursos();
+        escucharPerfiles(renderCartaDelDia);
+        escucharHistorial('cartadeldia');
+    }
+    function renderCartaDelDia() {
+        const c = cont('cartadeldia');
+        if (!c) return;
+        const hoy = hoyClave();
+        const revYo = _delDia[yo()] === hoy, revOtro = _delDia[elOtro()] === hoy;
+        const carta = (q, revelada, puedo) => {
+            const { n, inv } = cartaDelDia(q);
+            return `<div class="or-cdd"><div class="or-carta ${revelada ? 'volteada' : ''} ${puedo && !revelada ? 'or-cdd-tocable' : ''}" ${puedo && !revelada ? 'onclick="oraculos.revelarCartaDelDia()"' : ''}>
+                <div class="or-carta-int"><div class="or-cara or-cara-dorso">${svgDorso()}</div><div class="or-cara or-cara-frente ${inv ? 'invertida' : ''}">${svgCarta(n)}</div></div></div>
+                <div class="or-slot-pos">${esc(nombre(q))}</div></div>`;
+        };
+        const lect = (q) => { const { n, inv } = cartaDelDia(q); const [nom, der, rev, amor] = D.tarot[n];
+            return `<div class="or-lectura-item"><div class="or-lectura-pos">${esc(nombre(q))}</div><div class="or-lectura-nom">${ROMANOS[n]} · ${esc(nom)} ${inv ? '<span class="or-inv">invertida</span>' : ''}</div><div>${esc(inv ? rev : der)}</div><div class="or-amor">💞 ${esc(amor)}</div></div>`; };
+        c.innerHTML = `<div class="or-escena or-escena-cdd">
+                <div class="or-titulo">Carta del Día</div>
+                <div class="or-sub">${revYo ? 'Esta es tu carta para hoy. Mañana te espera otra.' : 'Cada uno tiene una carta para hoy. Tocá la tuya para darla vuelta.'}</div>
+                <div class="or-mesa or-mesa-2">${carta(yo(), revYo, true)}${carta(elOtro(), revOtro, false)}</div>
+                ${!revOtro ? `<div class="texto-tenue or-ayuda">La de ${esc(nombre(elOtro()))} se ve cuando la dé vuelta.</div>` : ''}
+            </div>
+            ${revYo || revOtro ? `<div class="panel or-lectura">${revYo ? lect(yo()) : ''}${revOtro ? lect(elOtro()) : ''}</div>` : ''}
+            ${bloqueHistorial('cartadeldia')}${otrosOraculos('cartadeldia')}`;
+    }
+    async function revelarCartaDelDia() {
+        const el = document.querySelector('#contenido-cartadeldia .or-cdd-tocable');
+        if (!el) return;
+        el.classList.add('volteada'); el.classList.remove('or-cdd-tocable');
+        vib(15); sonar('revelar');
+        const { n, inv } = cartaDelDia(yo());
+        _delDia = { ..._delDia, [yo()]: hoyClave() };
+        await espera(900);
+        try { await window.updateDoc(refOr(), { ['cartaDelDia.' + yo()]: hoyClave() }); }
+        catch (e) { try { await window.setDoc(refOr(), { cartaDelDia: { [yo()]: hoyClave() } }, { merge: true }); } catch (e2) { /* sin conexión */ } }
+        renderCartaDelDia();
+        guardarTirada('cartadeldia', D.tarot[n][0] + (inv ? ' (inv.)' : ''), inv ? D.tarot[n][2] : D.tarot[n][1], '');
+    }
+
+    // =====================================================================
+    // CALENDARIO MAYA (Sincronario de las 13 Lunas / Tzolkin de 260 kines)
+    // =====================================================================
+    const diasUTC = (iso) => { const [a, m, d] = iso.split('-').map(Number); return Math.floor(Date.UTC(a, m - 1, d) / 864e5); };
+    const esBisiesto = (y) => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+    function bisiestosEntre(a, b) { // 29 de febrero en (a, b], con a <= b (días UTC)
+        let n = 0;
+        const ya = new Date(a * 864e5).getUTCFullYear(), yb = new Date(b * 864e5).getUTCFullYear();
+        for (let y = ya; y <= yb; y++) if (esBisiesto(y)) { const f = Math.floor(Date.UTC(y, 1, 29) / 864e5); if (f > a && f <= b) n++; }
+        return n;
+    }
+    // Referencia: 26/7/1987 = kin 34. Los 29 de febrero no cuentan (son "0.0 Hunab Ku").
+    function kinDe(iso) {
+        const ref = diasUTC('1987-07-26'), f = diasUTC(iso);
+        let n = f - ref;
+        n -= n >= 0 ? bisiestosEntre(ref, f) : -bisiestosEntre(f, ref);
+        return (((33 + n) % 260) + 260) % 260 + 1;
+    }
+    const selloN = (k) => (k - 1) % 20 + 1;
+    const tonoN = (k) => (k - 1) % 13 + 1;
+    const modS = (s) => ((s - 1) % 20 + 20) % 20 + 1;
+    const COLORES_MAYA = ['#f2c335', '#e0483a', '#f4efe4', '#3d74d6']; // índice = sello % 4
+    const colorIdx = (s) => [3, 0, 1, 2][s % 4]; // 0 rojo, 1 blanco, 2 azul, 3 amarillo
+    const FEMENINOS = new Set([3, 4, 5, 7, 8, 9, 15, 17, 19]);
+    function kinST(s, t) { for (let k = 1; k <= 260; k++) if (selloN(k) === s && tonoN(k) === t) return k; return 1; }
+    function nombreKin(k) {
+        const s = selloN(k), t = tonoN(k), fem = FEMENINOS.has(s);
+        const tono = D.tonos[t - 1][0], col = D.coloresMaya[colorIdx(s)][0];
+        const g = (w) => (fem && /o$/.test(w) ? w.slice(0, -1) + 'a' : w);
+        return `${D.sellos[s - 1][0]} ${g(tono)} ${g(col)}`;
+    }
+    function oraculoKin(k) {
+        const s = selloN(k), t = tonoN(k);
+        const off = { 1: 0, 6: 0, 11: 0, 2: 12, 7: 12, 12: 12, 3: 4, 8: 4, 13: 4, 4: 16, 9: 16, 5: 8, 10: 8 }[t];
+        return { destino: k, guia: kinST(modS(s + off), t), analogo: kinST(modS(19 - s), t), antipoda: kinST(modS(s + 10), t), oculto: 261 - k };
+    }
+    const ondaDe = (k) => selloN(((k - tonoN(k)) % 260 + 260) % 260 + 1);
+    const PORTALES = new Set([1, 20, 22, 39, 43, 50, 51, 58, 64, 69, 72, 77, 85, 88, 93, 96, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115,
+        146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 165, 168, 173, 176, 184, 189, 192, 197, 203, 210, 211, 218, 222, 239, 241, 260]);
+    function afirmacion(k) {
+        const S = D.sellos[selloN(k) - 1], T = D.tonos[tonoN(k) - 1];
+        const g = oraculoKin(k).guia;
+        return `${T[1]} para ${S[2]}, ${T[2]} ${S[3]}. Sello ${S[4]} con el tono ${T[0].toLowerCase()} ${T[3]}. ${g === k ? 'Me guía mi propio poder duplicado.' : `Me guía el poder de ${D.sellos[selloN(g) - 1][4]}.`.replace('de el ', 'del ')}`;
+    }
+    // Fecha en las 13 lunas de 28 días (el año empieza el 26 de julio).
+    function fecha13Lunas(iso) {
+        const [a, m, d] = iso.split('-').map(Number);
+        if (m === 2 && d === 29) return { hunab: true };
+        const anioIni = (m > 7 || (m === 7 && d >= 26)) ? a : a - 1;
+        const ini = `${anioIni}-07-26`;
+        const n = diasUTC(iso) - diasUTC(ini) - bisiestosEntre(diasUTC(ini), diasUTC(iso));
+        const portador = kinDe(ini);
+        if (n >= 364) return { fuera: true, portador };
+        return { luna: Math.floor(n / 28) + 1, dia: n % 28 + 1, plasma: n % 7, portador };
+    }
+    // Numeral maya (puntos y barras) en dorado.
+    function numeralMaya(t, cx, y) {
+        const barras = Math.floor(t / 5), puntos = t % 5;
+        let out = '';
+        const py = y;
+        for (let i = 0; i < puntos; i++) out += `<circle cx="${(cx + (i - (puntos - 1) / 2) * 11).toFixed(1)}" cy="${py}" r="3.6"/>`;
+        for (let i = 0; i < barras; i++) out += `<rect x="${cx - 24}" y="${py + 7 + i * 8}" width="48" height="5" rx="2.5"/>`;
+        return `<g fill="url(#orG-oro)" filter="url(#or-brillo)">${out}</g>`;
+    }
+    // Glifo de un kin: numeral arriba y cartucho del color del sello con su ícono.
+    function glifoKin(k, clase = '') {
+        const s = selloN(k), t = tonoN(k), ci = colorIdx(s);
+        const col = ['#e0483a', '#f4efe4', '#3d74d6', '#f2c335'][ci], osc = ['#7a1c14', '#9b927f', '#163a7c', '#8f6a0e'][ci];
+        const gid = 'mg' + k + Math.random().toString(36).slice(2, 6);
+        return `<svg viewBox="0 0 80 112" class="mk-glifo ${clase}" role="img" aria-label="Kin ${k}: ${esc(nombreKin(k))}">
+            <defs><radialGradient id="${gid}" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".35" stop-color="${col}"/><stop offset="1" stop-color="${osc}"/></radialGradient></defs>
+            ${numeralMaya(t, 40, 6)}
+            <rect x="6" y="${t >= 5 ? 30 : 22}" width="68" height="${t >= 5 ? 78 : 86}" rx="16" fill="url(#${gid})" stroke="url(#orG-oro)" stroke-width="2.4"/>
+            <rect x="11" y="${t >= 5 ? 35 : 27}" width="58" height="${t >= 5 ? 68 : 76}" rx="12" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <text x="40" y="${t >= 5 ? 80 : 76}" class="mk-emoji">${D.sellos[s - 1][1]}</text>
+        </svg>`;
+    }
+    function cruzOraculo(k) {
+        const o = oraculoKin(k);
+        const celda = (kk, rol) => `<div class="mk-cruz-celda mk-${rol}" onclick="oraculos.verKin(${kk})">${glifoKin(kk, 'chico')}<div class="mk-cruz-rol">${{ guia: 'Guía', analogo: 'Análogo', antipoda: 'Antípoda', oculto: 'Oculto', destino: 'Destino' }[rol]}</div><div class="mk-cruz-nom">${esc(D.sellos[selloN(kk) - 1][0])}</div></div>`;
+        return `<div class="mk-cruz"><div></div>${celda(o.guia, 'guia')}<div></div>${celda(o.antipoda, 'antipoda')}${celda(o.destino, 'destino')}${celda(o.analogo, 'analogo')}<div></div>${celda(o.oculto, 'oculto')}<div></div></div>`;
+    }
+    function fichaKin(k, titulo, extra = '') {
+        const S = D.sellos[selloN(k) - 1], T = D.tonos[tonoN(k) - 1], C = D.coloresMaya[colorIdx(selloN(k))];
+        const cast = D.castillos[Math.floor((k - 1) / 52)], onda = D.sellos[ondaDe(k) - 1];
+        return `<div class="mk-ficha">
+            ${titulo ? `<div class="or-lectura-pos">${titulo}</div>` : ''}
+            <div class="mk-ficha-cab">${glifoKin(k, 'grande')}<div><div class="mk-kin-num">Kin ${k}${PORTALES.has(k) ? ' <span class="mk-portal" title="Portal de activación galáctica">✦ portal</span>' : ''}</div>
+                <div class="mk-kin-nom">${esc(nombreKin(k))}</div>
+                <div class="mk-tags"><span>${S[1]} ${esc(S[0])}: ${esc(S[2])}</span><span>Tono ${tonoN(k)} · ${esc(T[0])}</span><span class="mk-c${colorIdx(selloN(k))}">${esc(C[0])}: ${esc(C[1])}</span></div></div></div>
+            ${extra}
+            <div class="mk-afirmacion">«${esc(afirmacion(k))}»</div>
+            <div>${esc(S[5])}</div>
+            <div class="texto-tenue or-ayuda">${esc(T[4])} · Onda encantada: ${esc(onda[0])} ${onda[1]} · Castillo ${esc(cast[0])} ${esc(cast[1])}, de ${esc(cast[2])}</div>
+            ${cruzOraculo(k)}
+        </div>`;
+    }
+    let _mayaTab = 'hoy', _mayaBuscado = null;
+    function iniciarMaya() {
+        asegurarRecursos();
+        escucharPerfiles(renderMaya);
+        escucharHistorial('maya');
+    }
+    function tabla13(iso) {
+        const f = fecha13Lunas(iso);
+        if (f.hunab) return '<div class="mk-13">Hoy es <b>0.0 Hunab Ku</b>: el 29 de febrero queda fuera de la cuenta.</div>';
+        const anio = `Año ${esc(nombreKin(f.portador))}`;
+        if (f.fuera) return `<div class="mk-13"><b>Día Fuera del Tiempo</b> 🎉 · día de arte, perdón y fiesta<br><span class="texto-tenue">${anio}</span></div>`;
+        const L = D.lunas[f.luna - 1];
+        const dots = Array.from({ length: 28 }, (_, i) => `<i class="${i + 1 === f.dia ? 'hoy' : i + 1 < f.dia ? 'ya' : ''}"></i>`).join('');
+        return `<div class="mk-13"><div><b>Luna ${esc(L[0])} del ${esc(L[1])}</b> · día ${f.dia} de 28 · plasma <b>${D.plasmas[f.plasma]}</b></div>
+            <div class="mk-luna-dias">${dots}</div>
+            <div class="texto-tenue">${esc(L[2])} · ${anio}</div></div>`;
+    }
+    function paraVos(q, kHoy) {
+        const mio = kinDe(PERFILES[q].nac), o = oraculoKin(mio), s = selloN(kHoy);
+        const falta = (mio - kHoy + 260) % 260;
+        let rel = '';
+        if (falta === 0) rel = '🎂 ¡Hoy es su cumpleaños galáctico! Su kin vuelve después de 260 días.';
+        else if (s === selloN(o.guia)) rel = 'Hoy la energía es su <b>guía</b>: buen día para seguir la intuición.';
+        else if (s === selloN(o.analogo)) rel = 'Hoy es su <b>análogo</b>: el día le juega a favor.';
+        else if (s === selloN(o.antipoda)) rel = 'Hoy es su <b>antípoda</b>: un desafío que hace crecer.';
+        else if (s === selloN(o.oculto)) rel = 'Hoy es su <b>poder oculto</b>: algo inesperado sale a la luz.';
+        else if (colorIdx(s) === colorIdx(selloN(mio))) rel = `Hoy es de su mismo color (${esc(D.coloresMaya[colorIdx(s)][0].toLowerCase())}): se siente en casa.`;
+        return `<div class="mk-para"><b>${esc(nombre(q))}</b> · ${rel || 'Un día para dejarse llevar.'} ${falta ? `<span class="texto-tenue">Cumpleaños galáctico en ${falta} día${falta === 1 ? '' : 's'}.</span>` : ''}</div>`;
+    }
+    function tzolkin() {
+        const kHoy = kinDe(hoyClave()), kN = kinDe(PERFILES.nico.nac), kC = kinDe(PERFILES.carito.nac);
+        const W = 22, H = 15, X0 = 26, Y0 = 8;
+        let celdas = '';
+        for (let col = 0; col < 13; col++) for (let r = 0; r < 20; r++) {
+            const k = col * 20 + r + 1, x = X0 + col * W, y = Y0 + r * H, ci = colorIdx(r + 1);
+            const marca = k === kHoy ? 'hoy' : k === kN ? 'nico' : k === kC ? 'carito' : '';
+            celdas += `<g class="mk-tz-celda ${marca} ${PORTALES.has(k) ? 'portal' : ''} ${col === 6 ? 'mistica' : ''}" onclick="oraculos.verKin(${k})">
+                <rect x="${x + 1}" y="${y + 1}" width="${W - 2}" height="${H - 2}" rx="3" class="mk-tz-c${ci}"/><text x="${x + W / 2}" y="${y + H / 2 + 3.3}">${k}</text></g>`;
+        }
+        const sellos = D.sellos.map((S, r) => `<text x="12" y="${Y0 + r * H + H / 2 + 4}" class="mk-tz-sello">${S[1]}</text>`).join('');
+        return `<svg viewBox="0 0 ${X0 + 13 * W + 4} ${Y0 + 20 * H + 6}" class="mk-tzolkin">${sellos}${celdas}</svg>
+            <div class="mk-tz-ley"><span class="hoy">Hoy</span><span class="nico">${esc(nombre('nico'))}</span><span class="carito">${esc(nombre('carito'))}</span><span class="portal">Portal</span></div>
+            <div class="texto-tenue or-ayuda">Los 260 kines del Tzolkin: 20 sellos × 13 tonos. Tocá cualquiera para ver su energía. La columna del medio es la columna mística.</div>`;
+    }
+    function renderMaya() {
+        const c = cont('maya');
+        if (!c) return;
+        const hoy = hoyClave(), kHoy = kinDe(hoy);
+        const kYo = kinDe(PERFILES[yo()]?.nac || NAC_BASE.nico.nac), kOtro = kinDe(PERFILES[elOtro()]?.nac || NAC_BASE.carito.nac);
+        const tabs = [['hoy', '☀️ Hoy'], ['kines', '💞 Sus kines'], ['tzolkin', '🔳 Tzolkin'], ['buscar', '🔎 Buscar']]
+            .map(([id, t]) => `<button class="mk-tab ${_mayaTab === id ? 'activa' : ''}" onclick="oraculos.mayaTab('${id}')">${t}</button>`).join('');
+        let cuerpo = '';
+        if (_mayaTab === 'hoy') {
+            cuerpo = `${tabla13(hoy)}${fichaKin(kHoy, 'Energía del día · ' + new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }))}
+                <div class="mk-paras">${paraVos(yo(), kHoy)}${paraVos(elOtro(), kHoy)}</div>`;
+        } else if (_mayaTab === 'kines') {
+            const kP = ((kYo + kOtro - 1) % 260) + 1;
+            const persona = (q, k) => { const p = PERFILES[q] || {}; return fichaKin(k, `${esc(nombre(q))} · ${fechaLinda(p.nac)}${p.hora ? ' · ' + esc(p.hora) + ' h' : ''}`); };
+            cuerpo = `${persona(yo(), kYo)}${persona(elOtro(), kOtro)}
+                ${fichaKin(kP, 'Kin de la pareja (la suma de los dos)', `<div class="mk-pareja-txt">Juntos son ${esc(nombreKin(kP))}: la energía de ${esc(D.sellos[selloN(kP) - 1][3])} con el tono ${esc(D.tonos[tonoN(kP) - 1][0].toLowerCase())}.</div>`)}`;
+        } else if (_mayaTab === 'tzolkin') {
+            cuerpo = tzolkin();
+        } else {
+            cuerpo = `<div class="mk-buscar"><input type="date" id="mk-fecha" class="input-buscador or-preg" value="${esc(_mayaBuscado || '')}">
+                <button class="btn-principal" onclick="oraculos.buscarKin()">Ver su kin 🌀</button></div>
+                ${_mayaBuscado ? fichaKin(kinDe(_mayaBuscado), 'Kin del ' + fechaLinda(_mayaBuscado)) : '<div class="texto-tenue or-ayuda">Probá con la fecha en que se conocieron, un aniversario o un cumpleaños.</div>'}`;
+        }
+        c.innerHTML = `<div class="or-escena or-escena-maya">
+                <div class="or-titulo">Calendario Maya</div>
+                <div class="or-sub">Sincronario de las 13 Lunas · kin de hoy ${kHoy}</div>
+                <div class="mk-tabs">${tabs}</div>
+                <div class="mk-cuerpo" id="mk-cuerpo">${cuerpo}</div>
+            </div>
+            <details class="panel"><summary>🎂 Cambiar mi fecha de nacimiento</summary>${formularioPerfil('maya', false)}</details>
+            ${bloqueHistorial('maya')}${otrosOraculos('maya')}`;
+    }
+    function mayaTab(t) { _mayaTab = t; vib(8); renderMaya(); }
+    function verKin(k) {
+        vib(10); sonar('revelar');
+        document.querySelector('.or-zoom')?.remove();
+        document.body.insertAdjacentHTML('beforeend', `<div class="or-zoom mk-zoom" onclick="if(event.target===this)this.remove()"><div class="mk-zoom-caja or-escena or-escena-maya">${fichaKin(k, '')}<button class="btn-principal" onclick="this.closest('.or-zoom').remove()">Cerrar</button></div></div>`);
+    }
+    function buscarKin() {
+        const v = document.getElementById('mk-fecha')?.value;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) { document.getElementById('mk-fecha')?.classList.add('falta'); return; }
+        _mayaBuscado = v; vib(12); sonar('revelar');
+        renderMaya();
+        const k = kinDe(v);
+        guardarTirada('maya', `Kin ${k} · ${nombreKin(k)}`, `Fecha ${fechaLinda(v)}`, '');
+    }
+
+    // =====================================================================
+    // ASTROLOGÍA: carta natal de cada uno, sinastría y el cielo de hoy
+    // =====================================================================
+    const ORDEN_PL = ['sol', 'luna', 'mercurio', 'venus', 'marte', 'jupiter', 'saturno', 'urano', 'neptuno', 'pluton', 'nodo', 'asc', 'mc'];
+    const lon = (v) => v[0] * 30 + v[1] + v[2] / 60;
+    const gradoTxt = (v) => `${v[1]}°${String(v[2]).padStart(2, '0')}'`;
+    const COLOR_EL = { fuego: '#ff8a5c', tierra: '#9ccc65', aire: '#b3e5fc', agua: '#7986cb' };
+    const gl = (t) => `${t}&#xFE0E;`;
+    function cuspides(c) { // casas Porfirio a partir del Ascendente y el Medio Cielo
+        const asc = lon(c.p.asc), mc = lon(c.p.mc), ic = (mc + 180) % 360, ds = (asc + 180) % 360;
+        const arco = (a, b) => ((b - a) % 360 + 360) % 360;
+        const out = [];
+        [[asc, ic], [ic, ds], [ds, mc], [mc, asc]].forEach(([a, b]) => { const w = arco(a, b) / 3; for (let i = 0; i < 3; i++) out.push((a + w * i) % 360); });
+        return out;
+    }
+    function casaDe(c, l) {
+        const cu = cuspides(c);
+        for (let i = 0; i < 12; i++) { const a = cu[i], b = cu[(i + 1) % 12]; const d = ((l - a) % 360 + 360) % 360, w = ((b - a) % 360 + 360) % 360; if (d < w) return i + 1; }
+        return 1;
+    }
+    function aspectoEntre(l1, l2) {
+        let d = Math.abs(l1 - l2) % 360; if (d > 180) d = 360 - d;
+        for (const a of D.astroAspectos) { const orbe = Math.abs(d - a[2]); if (orbe <= a[3]) return { a, orbe }; }
+        return null;
+    }
+    // Cielo de hoy (aproximado, ±1°): Sol y Luna.
+    function cieloHoy(fecha = new Date()) {
+        const n = fecha.getTime() / 864e5 + 2440587.5 - 2451545, r = Math.PI / 180, m360 = (x) => ((x % 360) + 360) % 360;
+        const g = m360(357.528 + 0.9856003 * n);
+        const sol = m360(280.460 + 0.9856474 * n + 1.915 * Math.sin(g * r) + 0.020 * Math.sin(2 * g * r));
+        const Lm = 218.316 + 13.176396 * n, M = m360(134.963 + 13.064993 * n), F = m360(93.272 + 13.229350 * n), Dd = m360(297.850 + 12.190749 * n);
+        const luna = m360(Lm + 6.289 * Math.sin(M * r) - 1.274 * Math.sin((2 * Dd - M) * r) + 0.658 * Math.sin(2 * Dd * r) + 0.214 * Math.sin(2 * M * r) - 0.186 * Math.sin(g * r) - 0.114 * Math.sin(2 * F * r));
+        return { sol, luna, fase: m360(luna - sol) };
+    }
+    // Rueda: una carta (o dos, para la sinastría).
+    function ruedaCarta(cA, cB) {
+        const C = 160, asc = lon(cA.p.asc);
+        const ang = (l) => (180 + l - asc) * Math.PI / 180;
+        const P = (r, l) => [C + r * Math.cos(ang(l)), C - r * Math.sin(ang(l))];
+        const f = (n) => n.toFixed(1);
+        let s = '';
+        for (let i = 0; i < 12; i++) {
+            const S = D.astroSignos[i], a1 = i * 30, a2 = a1 + 30;
+            const [x1, y1] = P(150, a1), [x2, y2] = P(150, a2), [x3, y3] = P(126, a2), [x4, y4] = P(126, a1);
+            s += `<path d="M${f(x1)} ${f(y1)} A150 150 0 0 0 ${f(x2)} ${f(y2)} L${f(x3)} ${f(y3)} A126 126 0 0 1 ${f(x4)} ${f(y4)}Z" fill="${COLOR_EL[S[2]]}" fill-opacity=".22" stroke="#e0b453" stroke-opacity=".45" stroke-width=".6"/>`;
+            const [gx, gy] = P(138, a1 + 15);
+            s += `<text x="${f(gx)}" y="${f(gy + 4.5)}" class="as-signo" fill="${COLOR_EL[S[2]]}">${gl(S[1])}</text>`;
+        }
+        for (let d = 0; d < 360; d += 5) { const [x1, y1] = P(126, d), [x2, y2] = P(d % 30 ? 122 : 118, d); s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="#e0b453" stroke-opacity=".5" stroke-width=".5"/>`; }
+        const cu = cuspides(cA);
+        cu.forEach((l, i) => {
+            const eje = i % 3 === 0;
+            const [x1, y1] = P(126, l), [x2, y2] = P(46, l);
+            s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${eje ? '#ffe7a6' : '#e0b453'}" stroke-opacity="${eje ? .9 : .35}" stroke-width="${eje ? 1.3 : .6}"/>`;
+            const sig = cu[(i + 1) % 12], medio = l + (((sig - l) % 360 + 360) % 360) / 2;
+            const [nx, ny] = P(53, medio);
+            s += `<text x="${f(nx)}" y="${f(ny + 3)}" class="as-casa">${i + 1}</text>`;
+        });
+        // Planetas (separados para que no se pisen).
+        const ubicar = (c, r, clase) => {
+            const lista = ORDEN_PL.filter((k) => k !== 'asc' && k !== 'mc').map((k) => ({ k, l: lon(c.p[k]) })).sort((a, b) => a.l - b.l);
+            const pos = lista.map((x) => x.l);
+            for (let it = 0; it < 6; it++) for (let i = 0; i < pos.length; i++) { const j = (i + 1) % pos.length; let d = ((pos[j] - pos[i]) % 360 + 360) % 360; if (d < 8) { pos[i] -= (8 - d) / 2; pos[j] += (8 - d) / 2; } }
+            return lista.map((x, i) => {
+                const [px, py] = P(r, pos[i]), [tx, ty] = P(126, x.l), [ux, uy] = P(r + 9, pos[i]);
+                return `<line x1="${f(tx)}" y1="${f(ty)}" x2="${f(ux)}" y2="${f(uy)}" class="as-tick ${clase}"/><text x="${f(px)}" y="${f(py + 4.5)}" class="as-pl ${clase}">${gl(D.astroPlanetas[x.k][1])}</text>`;
+            }).join('');
+        };
+        // Líneas de aspecto en el centro.
+        let lineas = '';
+        const pers = ['sol', 'luna', 'mercurio', 'venus', 'marte', 'jupiter', 'saturno'];
+        const A = cB || cA;
+        pers.forEach((k1, i) => pers.forEach((k2, j) => {
+            if (!cB && j <= i) return;
+            const asp = aspectoEntre(lon(cA.p[k1]), lon(A.p[k2]));
+            if (!asp || asp.a[2] === 0) return;
+            const [x1, y1] = P(44, lon(cA.p[k1])), [x2, y2] = P(44, lon(A.p[k2]));
+            lineas += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" class="as-asp ${asp.a[4] > 0 ? 'arm' : 'ten'}" style="opacity:${(1 - asp.orbe / asp.a[3] * .7).toFixed(2)}"/>`;
+        }));
+        const [ax, ay] = P(160, asc), [mx, my] = P(160, lon(cA.p.mc));
+        return `<svg viewBox="-16 -16 352 352" class="as-rueda">
+            <circle cx="${C}" cy="${C}" r="156" fill="#0d0a22" stroke="url(#orG-oro)" stroke-width="1.5"/>${s}
+            <circle cx="${C}" cy="${C}" r="126" fill="none" stroke="url(#orG-oro)" stroke-width="1"/>
+            <circle cx="${C}" cy="${C}" r="46" fill="#120d2c" stroke="url(#orG-oro)" stroke-width="1"/>${lineas}
+            ${cB ? `<circle cx="${C}" cy="${C}" r="88" fill="none" stroke="#e0b453" stroke-opacity=".25" stroke-dasharray="2 3"/>${ubicar(cA, 74, 'a')}${ubicar(cB, 104, 'b')}` : ubicar(cA, 100, 'solo')}
+            <text x="${f(ax - 2)}" y="${f(ay + 4)}" class="as-eje" text-anchor="end">AC</text><text x="${f(mx)}" y="${f(my - 3)}" class="as-eje">MC</text>
+        </svg>`;
+    }
+    function balance(c) {
+        const cnt = { fuego: 0, tierra: 0, aire: 0, agua: 0 }, peso = { sol: 2, luna: 2, asc: 2, mercurio: 1, venus: 1, marte: 1, jupiter: 1, saturno: 1 };
+        Object.entries(peso).forEach(([k, w]) => { cnt[D.astroSignos[c.p[k][0]][2]] += w; });
+        const tot = Object.values(cnt).reduce((a, b) => a + b, 0);
+        return `<div class="as-balance">${Object.entries(cnt).map(([el, n]) => `<div><span>${D.elementos[el][0]} ${el}</span><i style="--p:${(n / tot * 100).toFixed(0)}%;--c:${COLOR_EL[el]}"></i></div>`).join('')}</div>`;
+    }
+    function fichaCarta(q) {
+        const c = D.cartas[q];
+        const tres = [['sol', 4, 'Su esencia'], ['luna', 5, 'Lo que necesita'], ['asc', 6, 'Cómo se muestra']].map(([k, idx, t]) => {
+            const S = D.astroSignos[c.p[k][0]];
+            return `<div class="as-tres-item el-${S[2]}"><div class="as-tres-gl">${gl(D.astroPlanetas[k][1])}</div><div class="as-tres-t">${t}</div><b>${S[0]} ${gl(S[1])}</b><div>${esc(S[idx])}</div></div>`;
+        }).join('');
+        const filas = ORDEN_PL.map((k) => {
+            const v = c.p[k], S = D.astroSignos[v[0]], Pn = D.astroPlanetas[k];
+            return `<details class="as-fila"><summary><span class="as-fila-gl">${gl(Pn[1])}</span><span>${Pn[0]}</span><span class="as-fila-sig" style="color:${COLOR_EL[S[2]]}">${gl(S[1])} ${S[0]} ${gradoTxt(v)}</span><span class="as-fila-casa">${k === 'asc' || k === 'mc' ? '' : 'casa ' + v[3]}</span></summary>
+                <div>${Pn[0]}, ${Pn[2]}, en ${S[0]}: ${esc(S[4].toLowerCase())}${k === 'asc' || k === 'mc' ? '' : ` Lo vive en la casa ${v[3]}, la de ${D.astroCasas[v[3] - 1]}.`}</div></details>`;
+        }).join('');
+        return `<div class="as-ficha"><div class="or-lectura-pos">${esc(nombre(q))} · ${c.fecha} · ${c.hora} h · ${esc(c.lugar)}</div>
+            ${ruedaCarta(c)}
+            <div class="as-tres">${tres}</div>
+            <div class="mk-afirmacion">${esc(c.resumen)}</div>
+            ${balance(c)}
+            <div class="as-filas">${filas}</div></div>`;
+    }
+    function aspectosSinastria() {
+        const a = D.cartas.nico, b = D.cartas.carito, lista = [];
+        const claves = ORDEN_PL.filter((k) => k !== 'mc');
+        claves.forEach((k1) => claves.forEach((k2) => {
+            if (k1 === 'nodo' || k2 === 'nodo') return;
+            const asp = aspectoEntre(lon(a.p[k1]), lon(b.p[k2]));
+            if (!asp) return;
+            const imp = (['sol', 'luna', 'venus', 'marte', 'asc'].includes(k1) ? 2 : ['mercurio', 'jupiter', 'saturno'].includes(k1) ? 1 : 0.3) + (['sol', 'luna', 'venus', 'marte', 'asc'].includes(k2) ? 2 : ['mercurio', 'jupiter', 'saturno'].includes(k2) ? 1 : 0.3);
+            lista.push({ k1, k2, ...asp, imp, peso: imp * (1 - asp.orbe / (asp.a[3] + 1)) });
+        }));
+        return lista.sort((x, y) => y.peso - x.peso);
+    }
+    function sinastria() {
+        const lista = aspectosSinastria();
+        const arm = lista.reduce((s, x) => s + (x.a[4] >= 0 ? x.peso : 0), 0), ten = lista.reduce((s, x) => s + (x.a[4] < 0 ? x.peso : 0), 0);
+        const pct = Math.round(60 + 39 * (arm / (arm + ten + 0.001)));
+        const dest = D.sinastriaDestacada.map(([g, t, d], i) => `<div class="or-lectura-item" style="--d:${i * 90}ms"><div class="as-dest-gl">${g}</div><div class="or-lectura-nom">${esc(t)}</div><div>${esc(d)}</div></div>`).join('');
+        const top = lista.slice(0, 12).map((x) => {
+            const P1 = D.astroPlanetas[x.k1], P2 = D.astroPlanetas[x.k2];
+            return `<div class="as-asp-fila ${x.a[4] > 0 ? 'arm' : x.a[4] < 0 ? 'ten' : 'con'}"><span class="as-asp-g">${gl(P1[1])} ${x.a[1]} ${gl(P2[1])}</span>
+                <span><b>${P1[0]} de ${esc(nombre('nico'))}</b> ${x.a[0]} <b>${P2[0]} de ${esc(nombre('carito'))}</b> <span class="texto-tenue">(orbe ${x.orbe.toFixed(1)}°)</span><br><span class="texto-tenue">${esc(P1[2])} y ${esc(P2[2])} ${esc(x.a[5])}.</span></span></div>`;
+        }).join('');
+        return `<div class="as-ficha"><div class="or-lectura-pos">Sinastría · por dentro ${esc(nombre('nico'))}, por fuera ${esc(nombre('carito'))}</div>
+            ${ruedaCarta(D.cartas.nico, D.cartas.carito)}
+            <div class="as-ley"><span class="a">● ${esc(nombre('nico'))}</span><span class="b">● ${esc(nombre('carito'))}</span><span class="arm">— armonía</span><span class="ten">— tensión</span></div>
+            <div class="or-compat"><div class="or-compat-titulo">Afinidad astral</div><div class="or-medidor"><div class="or-medidor-barra" style="--p:${pct}%"></div><span>${pct}%</span></div>
+                <div class="texto-tenue or-ayuda">${lista.filter((x) => x.a[4] > 0).length} aspectos armónicos, ${lista.filter((x) => x.a[4] < 0).length} de tensión y ${lista.filter((x) => x.a[4] === 0).length} conjunciones entre sus cartas.</div></div>
+            <div class="or-lectura">${dest}</div>
+            <div class="or-lectura-pos" style="margin-top:6px">Los aspectos más fuertes entre los dos</div>
+            <div class="as-asps">${top}</div></div>`;
+    }
+    function cieloDeHoy() {
+        const h = cieloHoy(), sigS = D.astroSignos[Math.floor(h.sol / 30)], sigL = D.astroSignos[Math.floor(h.luna / 30)];
+        const fase = D.fasesLuna[Math.floor(((h.fase + 22.5) % 360) / 45)];
+        const ilum = Math.round((1 - Math.cos(h.fase * Math.PI / 180)) / 2 * 100);
+        const para = (q) => {
+            const c = D.cartas[q], casa = casaDe(c, h.luna);
+            const toques = ['sol', 'luna', 'venus', 'marte', 'asc'].map((k) => { const asp = aspectoEntre(h.luna, lon(c.p[k])); return asp && asp.orbe <= 4 ? `la Luna de hoy ${asp.a[0] === 'conjunción' ? 'pasa sobre' : 'hace ' + asp.a[0] + ' con'} su ${D.astroPlanetas[k][0]} (${asp.a[5]})` : null; }).filter(Boolean);
+            return `<div class="mk-para"><b>${esc(nombre(q))}</b> · La Luna transita su casa ${casa}: hoy las emociones pasan por ${D.astroCasas[casa - 1]}.${toques.length ? ' Además, ' + esc(toques.join('; ')) + '.' : ''}</div>`;
+        };
+        const iluminada = (() => { const k = Math.cos(h.fase * Math.PI / 180), cre = h.fase < 180, rx = (Math.abs(k) * 30).toFixed(1);
+            const sw = cre ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
+            return `<path d="M50 20 A30 30 0 0 ${cre ? 1 : 0} 50 80 A${rx} 30 0 0 ${sw} 50 20Z" fill="#f6ecd2" filter="url(#or-brillo-fuerte)"/>`; })();
+        return `<div class="as-ficha"><div class="as-cielo"><svg viewBox="0 0 100 100" class="as-luna"><circle cx="50" cy="50" r="30" fill="#1f1a3d" stroke="#f6ecd2" stroke-opacity=".25"/>${iluminada}</svg>
+            <div><div class="or-lectura-nom">${fase}</div><div>Iluminada al ${ilum}%</div>
+            <div>☉ Sol en <b>${sigS[0]} ${gl(sigS[1])}</b> · ☽ Luna en <b>${sigL[0]} ${gl(sigL[1])}</b></div></div></div>
+            <div>Con la Luna en ${sigL[0]}, el clima emocional del día: ${esc(sigL[5].toLowerCase())}</div>
+            <div class="mk-paras">${para(yo() || 'nico')}${para(elOtro() || 'carito')}</div>
+            <div class="texto-tenue or-ayuda">Posiciones de hoy calculadas en el momento (aprox. ±1°).</div></div>`;
+    }
+    let _astroTab = null;
+    function iniciarAstrologia() { asegurarRecursos(); _astroTab = _astroTab || 'sinastria'; renderAstrologia(); escucharHistorial('astrologia'); }
+    function renderAstrologia() {
+        const c = cont('astrologia');
+        if (!c) return;
+        const tabs = [['nico', '☉ ' + nombre('nico')], ['carito', '☽ ' + nombre('carito')], ['sinastria', '💞 Sinastría'], ['hoy', '🌙 Hoy']]
+            .map(([id, t]) => `<button class="mk-tab ${_astroTab === id ? 'activa' : ''}" onclick="oraculos.astroTab('${id}')">${esc(t)}</button>`).join('');
+        const cuerpo = _astroTab === 'sinastria' ? sinastria() : _astroTab === 'hoy' ? cieloDeHoy() : fichaCarta(_astroTab);
+        c.innerHTML = `<div class="or-escena or-escena-astro">
+                <div class="or-titulo">Carta Natal</div>
+                <div class="or-sub">Astrología tradicional · zodíaco tropical</div>
+                <div class="mk-tabs">${tabs}</div>
+                <div class="mk-cuerpo">${cuerpo}</div>
+            </div>${bloqueHistorial('astrologia')}${otrosOraculos('astrologia')}`;
+    }
+    function astroTab(t) { _astroTab = t; vib(8); renderAstrologia(); }
+
+    // =====================================================================
+    // HORÓSCOPO Y CALENDARIO CHINO
+    // =====================================================================
+    function anioChino(iso) { // año chino (cambia con el Año Nuevo Chino)
+        const [a, m, d] = iso.split('-').map(Number);
+        const ny = D.anioNuevoChino[a] || [2, 4];
+        return (m < ny[0] || (m === ny[0] && d < ny[1])) ? a - 1 : a;
+    }
+    const ciclo = (anio) => ((anio - 4) % 60 + 60) % 60; // 0 = 甲子 (1984)
+    function pilarDia(iso) { const jdn = diasUTC(iso) + 2440588; return (jdn + 49) % 60; }
+    function pilares(iso, hora) {
+        const [a, m, d] = iso.split('-').map(Number);
+        // Año y mes de los "cuatro pilares": empiezan con los términos solares (aprox.).
+        const anioSolar = (m < 2 || (m === 2 && d < 4)) ? a - 1 : a;
+        const inicios = [[2, 4], [3, 6], [4, 5], [5, 6], [6, 6], [7, 7], [8, 8], [9, 8], [10, 8], [11, 7], [12, 7]];
+        let mes = 11; // Buey (6 de enero – 3 de febrero)
+        if (m === 1 && d < 6) mes = 10; else inicios.forEach(([mm, dd], i) => { if (m > mm || (m === mm && d >= dd)) mes = i; });
+        if (m === 12 && d >= 7) mes = 10;
+        const yS = ciclo(anioSolar) % 10, mesS = ((yS % 5) * 2 + 2 + mes) % 10, mesR = (mes + 2) % 12;
+        const dia = pilarDia(iso), dS = dia % 10;
+        const [hh] = (hora || '12:00').split(':').map(Number), hR = Math.floor((hh + 1) / 2) % 12, hS = ((dS % 5) * 2 + hR) % 10;
+        return { anio: [ciclo(anioSolar) % 10, ciclo(anioSolar) % 12], mes: [mesS, mesR], dia: [dS, dia % 12], hora: [hS, hR] };
+    }
+    function relacionChina(a, b) {
+        if (a === b) return 'igual';
+        if ((a - b + 12) % 4 === 0) return 'trino';
+        if ((a + b) % 12 === 1) return 'amigo';
+        if ((a - b + 12) % 12 === 6) return 'choque';
+        return 'neutro';
+    }
+    const artEl = (el) => ({ Madera: 'La madera', Fuego: 'El fuego', Tierra: 'La tierra', Metal: 'El metal', Agua: 'El agua' }[el]);
+    const delAn = (i) => ([0, 5, 7].includes(i) ? 'de la ' : 'del ') + D.animalesChinos[i][0];
+    const laAn = (i) => ([0, 5, 7].includes(i) ? 'la ' : 'el ') + D.animalesChinos[i][0];
+    const nomAnimal = (i) => D.animalesChinos[i][0];
+    function medallonChino(i, el, clase = '') {
+        const E = D.elementosChinos[el], A = D.animalesChinos[i];
+        const gid = 'mc' + Math.random().toString(36).slice(2, 7);
+        return `<svg viewBox="0 0 120 120" class="ch-medallon ${clase}" role="img" aria-label="${A[0]} de ${el}">
+            <defs><radialGradient id="${gid}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="${E[2]}"/><stop offset="1" stop-color="#5a0e12"/></radialGradient></defs>
+            <circle cx="60" cy="60" r="56" fill="#7a1018" stroke="url(#orG-oro)" stroke-width="3"/>
+            <g fill="none" stroke="url(#orG-oro)" stroke-width=".8" opacity=".6">${Array.from({ length: 24 }, (_, k) => { const t = k * Math.PI / 12; return `<line x1="${(60 + 47 * Math.cos(t)).toFixed(1)}" y1="${(60 + 47 * Math.sin(t)).toFixed(1)}" x2="${(60 + 53 * Math.cos(t)).toFixed(1)}" y2="${(60 + 53 * Math.sin(t)).toFixed(1)}"/>`; }).join('')}</g>
+            <circle cx="60" cy="60" r="44" fill="url(#${gid})" stroke="url(#orG-oro)" stroke-width="1.5"/>
+            <text x="60" y="66" class="ch-emoji">${A[1]}</text>
+            <text x="98" y="104" class="ch-hanzi">${A[2]}</text>
+        </svg>`;
+    }
+    function ruedaChina(marcas) {
+        const C = 150; let s = '';
+        D.animalesChinos.forEach((A, i) => {
+            const t = (-90 + i * 30) * Math.PI / 180, x = C + 112 * Math.cos(t), y = C + 112 * Math.sin(t);
+            let m = marcas.filter((mk) => mk.i === i);
+            if (m.length > 1) m = [{ i, t: m.map((x) => x.t).join(' y '), color: '#ffe7a6' }];
+            s += `<g class="ch-rueda-an ${m.length ? 'activo' : ''}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="22" fill="${m.length ? '#b3141d' : '#3a0c12'}" stroke="url(#orG-oro)" stroke-width="${m.length ? 2 : 1}"/>
+                <text x="${x.toFixed(1)}" y="${(y + 7).toFixed(1)}" class="ch-rueda-emoji">${A[1]}</text>
+                ${m.map((mk, j) => `<text x="${x.toFixed(1)}" y="${(y + 36 + j * 11).toFixed(1)}" class="ch-rueda-etq" fill="${mk.color}">${esc(mk.t)}</text>`).join('')}</g>`;
+        });
+        // Trinos de afinidad
+        const tri = [0, 1, 2, 3].map((g) => { const pts = [g, g + 4, g + 8].map((i) => { const t = (-90 + i * 30) * Math.PI / 180; return `${(C + 86 * Math.cos(t)).toFixed(1)},${(C + 86 * Math.sin(t)).toFixed(1)}`; }); return `<polygon points="${pts.join(' ')}" class="ch-trino ${marcas.some((mk) => mk.i % 4 === g) ? 'activo' : ''}"/>`; }).join('');
+        return `<svg viewBox="0 0 300 310" class="ch-rueda"><circle cx="${C}" cy="${C}" r="140" fill="#1a0508" stroke="url(#orG-oro)" stroke-width="1.5"/>
+            <circle cx="${C}" cy="${C}" r="86" fill="none" stroke="url(#orG-oro)" stroke-opacity=".4"/>${tri}
+            <circle cx="${C}" cy="${C}" r="30" fill="#7a1018" stroke="url(#orG-oro)" stroke-width="1.5"/>
+            <path d="M${C} ${C - 30} A15 15 0 0 1 ${C} ${C} A15 15 0 0 0 ${C} ${C + 30} A30 30 0 0 1 ${C} ${C - 30}Z" fill="#f6ecd2"/>
+            <circle cx="${C}" cy="${C - 15}" r="4" fill="#7a1018"/><circle cx="${C}" cy="${C + 15}" r="4" fill="#f6ecd2"/>${s}</svg>`;
+    }
+    function tablaPilares(pl) {
+        const col = (t, [st, br]) => {
+            const S = D.troncosChinos[st], eB = D.ramasElemento[br];
+            return `<div class="ch-pilar"><div class="ch-pilar-t">${t}</div>
+                <div class="ch-tile" style="--c:${D.elementosChinos[S[1]][2]}"><b>${S[0]}</b><span>${S[2] ? '+' : '−'} ${S[1]}</span></div>
+                <div class="ch-tile" style="--c:${D.elementosChinos[eB][2]}"><b>${D.animalesChinos[br][2]}</b><span>${D.animalesChinos[br][1]} ${nomAnimal(br)}</span></div></div>`;
+        };
+        return `<div class="ch-pilares">${col('Hora', pl.hora)}${col('Día', pl.dia)}${col('Mes', pl.mes)}${col('Año', pl.anio)}</div>`;
+    }
+    function balanceChino(pl) {
+        const n = { Madera: 0, Fuego: 0, Tierra: 0, Metal: 0, Agua: 0 };
+        Object.values(pl).forEach(([st, br]) => { n[D.troncosChinos[st][1]]++; n[D.ramasElemento[br]]++; });
+        const max = Object.entries(n).sort((a, b) => b[1] - a[1])[0][0], fal = Object.entries(n).filter(([, v]) => !v).map(([k]) => k);
+        return `<div class="ch-balance">${Object.entries(n).map(([el, v]) => `<div class="ch-bal-item" style="--c:${D.elementosChinos[el][2]}"><div class="ch-bal-barra"><i style="height:${v * 22}%"></i></div><span>${D.elementosChinos[el][0]}</span><small>${el} ${v}</small></div>`).join('')}</div>
+            <div class="texto-tenue or-ayuda">Elemento dominante: <b>${max}</b> (${D.elementosChinos[max][3]}).${fal.length ? ` Le falta ${fal.join(' y ')}: buscalo en colores, comidas y personas.` : ''}</div>`;
+    }
+    function fichaChina(q) {
+        const p = PERFILES[q] || NAC_BASE[q], ac = anioChino(p.nac), cy = ciclo(ac), an = cy % 12, el = D.troncosChinos[cy % 10][1], yang = D.troncosChinos[cy % 10][2];
+        const pl = pilares(p.nac, p.hora), A = D.animalesChinos[an];
+        return `<div class="mk-ficha"><div class="or-lectura-pos">${esc(nombre(q))} · ${fechaLinda(p.nac)}${p.hora ? ' · ' + esc(p.hora) + ' h' : ''}</div>
+            <div class="mk-ficha-cab">${medallonChino(an, el, 'grande')}<div><div class="mk-kin-num">Año chino ${ac}–${ac + 1}</div>
+                <div class="mk-kin-nom">${A[0]} de ${el}</div>
+                <div class="mk-tags"><span>${D.elementosChinos[el][0]} ${el} ${yang ? 'yang' : 'yin'}</span><span>${D.troncosChinos[cy % 10][0]}${A[2]}</span></div></div></div>
+            <div>${esc(A[3])}</div><div class="mk-pareja-txt">💞 ${esc(A[4])}</div>
+            <div class="texto-tenue">${artEl(el)} le suma ${D.elementosChinos[el][3]}.</div>
+            <div class="or-lectura-pos" style="margin-top:6px">Los cuatro pilares del destino</div>
+            ${tablaPilares(pl)}
+            <div class="ch-sec">
+                <div><b>${D.animalesChinos[pl.hora[1]][1]} Ascendente: ${nomAnimal(pl.hora[1])}</b> <span class="texto-tenue">(animal de la hora: cómo se muestra)</span><br>${esc(D.animalesChinos[pl.hora[1]][3])}</div>
+                <div><b>${D.animalesChinos[pl.mes[1]][1]} Animal del mes: ${nomAnimal(pl.mes[1])}</b> <span class="texto-tenue">(su mundo interior)</span></div>
+                <div><b>${D.animalesChinos[pl.dia[1]][1]} Maestro del día: ${D.troncosChinos[pl.dia[0]][0]} ${D.troncosChinos[pl.dia[0]][1]} ${D.troncosChinos[pl.dia[0]][2] ? 'yang' : 'yin'}</b> <span class="texto-tenue">(su esencia, en la astrología BaZi)</span></div>
+            </div>
+            ${balanceChino(pl)}</div>`;
+    }
+    let _chTab = 'ustedes';
+    function iniciarChino() { asegurarRecursos(); escucharPerfiles(renderChino); escucharHistorial('chino'); }
+    function renderChino() {
+        const c = cont('chino');
+        if (!c) return;
+        const hoy = hoyClave();
+        const anim = (q) => { const p = PERFILES[q] || NAC_BASE[q]; return ciclo(anioChino(p.nac)) % 12; };
+        const aY = anim(yo() || 'nico'), aO = anim(elOtro() || 'carito');
+        const tabs = [['ustedes', '🧧 Ustedes'], ['hoy', '🏮 Hoy'], ['anio', '🎆 Este año'], ['animales', '🐉 Los 12']]
+            .map(([id, t]) => `<button class="mk-tab ${_chTab === id ? 'activa' : ''}" onclick="oraculos.chinoTab('${id}')">${t}</button>`).join('');
+        let cuerpo = '';
+        if (_chTab === 'ustedes') {
+            const rel = relacionChina(aY, aO);
+            const txtRel = { igual: `Los dos son ${nomAnimal(aY)}: se entienden sin explicaciones, tienen el mismo ritmo y los mismos valores. Una pareja de cómplices.`, trino: 'Están en el mismo triángulo de afinidad: de las mejores combinaciones del zodíaco chino.', amigo: 'Son "amigos secretos": una alianza muy especial, se protegen y se complementan.', choque: 'Son signos opuestos: se atraen fuerte y se desafían; el amor crece con paciencia.', neutro: 'Una combinación tranquila que se construye día a día.' }[rel];
+            const pct = { igual: 90, trino: 95, amigo: 97, choque: 62, neutro: 78 }[rel];
+            cuerpo = `${ruedaChina([{ i: aY, t: nombre(yo() || 'nico'), color: '#9fd0ff' }, { i: aO, t: nombre(elOtro() || 'carito'), color: '#ffb3c7' }])}
+                <div class="or-compat"><div class="or-compat-titulo">${D.animalesChinos[aY][1]} ${nomAnimal(aY)} + ${nomAnimal(aO)} ${D.animalesChinos[aO][1]}</div>
+                    <div class="or-medidor"><div class="or-medidor-barra" style="--p:${pct}%"></div><span>${pct}%</span></div><div>${esc(txtRel)}</div>
+                    <div class="texto-tenue or-ayuda">Aliados ${delAn(aY)}: ${[4, 8].map((k) => nomAnimal((aY + k) % 12)).join(' y ')} · amigo secreto: ${nomAnimal((13 - aY) % 12)} · opuesto: ${nomAnimal((aY + 6) % 12)}</div></div>
+                ${fichaChina(yo() || 'nico')}${fichaChina(elOtro() || 'carito')}`;
+        } else if (_chTab === 'hoy') {
+            const pd = pilarDia(hoy), dS = D.troncosChinos[pd % 10], dA = pd % 12;
+            const h = cieloHoy(), diaLunar = Math.floor(h.fase / (360 / 29.53)) + 1;
+            const ac = anioChino(hoy), cy = ciclo(ac);
+            const para = (q, a) => { const r = relacionChina(a, dA), hh = hash(hoy + 'chino' + q); return `<div class="mk-para"><b>${esc(nombre(q))}</b> (${nomAnimal(a)}) · ${esc(D.diaChino[r])}<br><span class="texto-tenue">💞 ${esc(D.horoscopo.amor[hh % D.horoscopo.amor.length])} · Color de la suerte: ${esc(D.horoscopo.colores[(hh >>> 7) % D.horoscopo.colores.length])}</span></div>`; };
+            cuerpo = `<div class="mk-ficha"><div class="or-lectura-pos">Calendario chino · ${new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+                <div class="mk-ficha-cab">${medallonChino(dA, D.ramasElemento[dA], 'grande')}<div><div class="mk-kin-num">Día ${dS[0]}${D.animalesChinos[dA][2]}</div>
+                    <div class="mk-kin-nom">Día ${delAn(dA)} de ${dS[1]}</div>
+                    <div class="mk-tags"><span>Día ${diaLunar} de la luna</span><span>Año ${delAn(cy % 12)} de ${D.troncosChinos[cy % 10][1]}</span></div></div></div>
+                <div class="texto-tenue">${artEl(dS[1])} trae ${D.elementosChinos[dS[1]][3]}.</div></div>
+                <div class="mk-paras">${para(yo() || 'nico', aY)}${para(elOtro() || 'carito', aO)}</div>`;
+        } else if (_chTab === 'anio') {
+            const ac = anioChino(hoy), cy = ciclo(ac), aA = cy % 12, el = D.troncosChinos[cy % 10][1];
+            const ny = D.anioNuevoChino[ac + 1];
+            const rel = relacionChina(aY, aA);
+            const txt = (ac === 2026 && aY === 0) ? D.anioRata2026 : `Para ${laAn(aY)}: ${D.diaChino[rel].replace(/^Día/, 'Año').replace('día', 'año')}`;
+            cuerpo = `<div class="mk-ficha"><div class="mk-ficha-cab">${medallonChino(aA, el, 'grande')}<div><div class="mk-kin-num">Año chino ${ac}–${ac + 1}</div>
+                <div class="mk-kin-nom">Año ${delAn(aA)} de ${el}</div>
+                <div class="mk-tags"><span>${D.troncosChinos[cy % 10][0]}${D.animalesChinos[aA][2]}</span>${ny ? `<span>Termina el ${ny[1]}/${ny[0]}/${ac + 1}</span>` : ''}</div></div></div>
+                <div>${esc(D.animalesChinos[aA][3])}</div>
+                <div class="mk-afirmacion">${esc(txt)}</div></div>`;
+        } else {
+            const anioAct = anioChino(hoy);
+            cuerpo = `<div class="ch-grilla">${D.animalesChinos.map((A, i) => { const ys = []; for (let y = anioAct - 72; y <= anioAct; y++) if (ciclo(y) % 12 === i) ys.push(y); return `<details class="ch-an"><summary>${medallonChino(i, D.ramasElemento[i], 'chico')}<b>${A[0]}</b></summary><div>${esc(A[3])}</div><div class="texto-tenue">${ys.slice(-5).join(' · ')}</div></details>`; }).join('')}</div>
+                <div class="texto-tenue or-ayuda">Ojo: el año chino empieza entre el 21 de enero y el 20 de febrero, así que los nacidos en enero o principios de febrero son del animal del año anterior.</div>`;
+        }
+        c.innerHTML = `<div class="or-escena or-escena-chino">
+                <div class="or-titulo">Horóscopo Chino</div>
+                <div class="or-sub">Su animal, sus cuatro pilares y el calendario lunar</div>
+                <div class="mk-tabs">${tabs}</div>
+                <div class="mk-cuerpo">${cuerpo}</div>
+            </div>
+            <details class="panel"><summary>🎂 Cambiar mi fecha de nacimiento</summary>${formularioPerfil('chino', false)}</details>
+            ${bloqueHistorial('chino')}${otrosOraculos('chino')}`;
+    }
+    function chinoTab(t) { _chTab = t; vib(8); renderChino(); }
+
     // ---------- registro ----------
-    const ARRANQUES = { tarot: iniciarTarot, iching: iniciarIChing, galleta: iniciarGalleta, runas: iniciarRunas, bolamagica: iniciarBola };
+    const ARRANQUES = { tarot: iniciarTarot, cartadeldia: iniciarCartaDelDia, signos: iniciarSignos, numerologia: iniciarNumerologia, iching: iniciarIChing, galleta: iniciarGalleta, runas: iniciarRunas, bolamagica: iniciarBola, maya: iniciarMaya, astrologia: iniciarAstrologia, chino: iniciarChino };
     window.INICIAR_JUEGO = window.INICIAR_JUEGO || {};
     Object.entries(ARRANQUES).forEach(([id, fn]) => { window.INICIAR_JUEGO[id] = fn; });
     window.oraculos = {
         iniciar: (id) => ARRANQUES[id] && ARRANQUES[id](),
-        tiradaTarot, elegirTarot, verCarta, tirarMonedas, partirGalleta, sacarRunas, agitarBola,
+        tiradaTarot, elegirTarot, verCarta, guardarDatos, revelarCartaDelDia, tirarMonedas, partirGalleta, sacarRunas, agitarBola, mayaTab, verKin, buscarKin, astroTab, chinoTab, _pilares: (i, h) => { D = window.ORACULOS_DATOS; return pilares(i, h); }, _anioChino: (i) => { D = window.ORACULOS_DATOS; return anioChino(i); },
+        _kinDe: (iso) => { D = window.ORACULOS_DATOS; return kinDe(iso); }, _nombreKin: (k) => { D = window.ORACULOS_DATOS; return nombreKin(k); }, _oraculoKin: oraculoKin, _f13: fecha13Lunas,
         // Para pruebas: dibujo de una carta suelta.
         _svgCarta: svgCarta,
     };

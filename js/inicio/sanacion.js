@@ -185,7 +185,9 @@
 
             if (!sanacionFirestoreIniciada) {
                 sanacionFirestoreIniciada = true;
-                suscribirSanacionFirestore();
+                // Esperar al login anónimo: sin él, Firestore rechaza la lectura.
+                if (window._firebaseListoIndex) suscribirSanacionFirestore();
+                else document.addEventListener('firebase-listo-index', suscribirSanacionFirestore, { once: true });
             }
         }
 
@@ -215,12 +217,13 @@
             guardarSanacionEnFirestore();
         }
 
-        // Firestore: colección "sanacion", un solo documento "tratamiento" que sincroniza
+        // Firestore: documento juegos/sanacion (las reglas publicadas no permiten la
+        // colección "sanacion" que se usaba antes). Sincroniza
         // las fechas entre los dos celulares en tiempo real (con caché local para offline).
         async function guardarSanacionEnFirestore() {
             if (!window.db || typeof window.setDoc !== 'function') return;
             try {
-                await window.setDoc(window.doc(window.db, "sanacion", "tratamiento"), {
+                await window.setDoc(window.doc(window.db, "juegos", "sanacion"), {
                     fechas: sanacionTracker.fechas,
                     actualizadoPor: (typeof miIdentidad !== 'undefined' && miIdentidad) ? miIdentidad : 'desconocido',
                     actualizadoEn: window.serverTimestamp()
@@ -231,7 +234,7 @@
         function suscribirSanacionFirestore() {
             if (!window.db || typeof window.onSnapshot !== 'function' || typeof window.doc !== 'function') return;
             try {
-                window.onSnapshot(window.doc(window.db, "sanacion", "tratamiento"), (snap) => {
+                window.onSnapshot(window.doc(window.db, "juegos", "sanacion"), (snap) => {
                     if (snap.exists()) {
                         const data = snap.data();
                         if (Array.isArray(data.fechas) && data.fechas.length === 6) {

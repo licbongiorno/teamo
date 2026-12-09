@@ -7,8 +7,8 @@
     // Los textos (oraculos-datos.js) se bajan en paralelo con este archivo:
     // se toman recién al abrir un oráculo.
     let D = window.ORACULOS_DATOS;
-    const ICONOS = { tarot: '🔮', cartadeldia: '🌅', signos: '♌', numerologia: '🔢', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱', maya: '🌀', astrologia: '🪐', chino: '🧧' };
-    const NOMBRES = { tarot: 'Tarot', cartadeldia: 'Carta del día', signos: 'Signos', numerologia: 'Numerología', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica', maya: 'Calendario maya', astrologia: 'Carta natal', chino: 'Horóscopo chino' };
+    const ICONOS = { tarot: '🔮', cartadeldia: '🌅', signos: '♌', numerologia: '🔢', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱', maya: '🌀', astrologia: '🪐', chino: '🧧', vedica: '🕉️', biorritmo: '〰️', arcanos: '🃏', arboles: '🌳' };
+    const NOMBRES = { tarot: 'Tarot', cartadeldia: 'Carta del día', signos: 'Signos', numerologia: 'Numerología', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica', maya: 'Calendario maya', astrologia: 'Carta natal', chino: 'Horóscopo chino', vedica: 'Astrología védica', biorritmo: 'Biorritmos', arcanos: 'Arcanos de nacimiento', arboles: 'Árbol y tótem' };
 
     const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const azar = (n) => Math.floor(Math.random() * n);
@@ -27,7 +27,7 @@
         D = window.ORACULOS_DATOS;
         if (!document.getElementById('css-oraculos')) {
             const l = document.createElement('link');
-            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=6';
+            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=7';
             document.head.appendChild(l);
         }
         if (!document.getElementById('or-defs')) {
@@ -678,7 +678,7 @@
     // PERFILES (fecha de nacimiento y nombre completo, compartidos)
     // =====================================================================
     // Fechas de nacimiento de base (se pueden cambiar desde cada oráculo).
-    const NAC_BASE = { nico: { nac: '1985-01-04', hora: '20:15' }, carito: { nac: '1984-07-03', hora: '08:00' } };
+    const NAC_BASE = { nico: { nac: '1985-01-04', hora: '20:15', nombreCompleto: 'Nicolás Raúl Bongiorno' }, carito: { nac: '1984-07-03', hora: '08:00', nombreCompleto: 'Carolina Noemí Torancio' } };
     let PERFILES = { nico: { ...NAC_BASE.nico }, carito: { ...NAC_BASE.carito } };
     let _delDia = {};
     function escucharPerfiles(alCambiar) {
@@ -816,11 +816,17 @@
     // =====================================================================
     function reducir(n) { while (n > 9 && n !== 11 && n !== 22 && n !== 33) n = String(n).split('').reduce((a, b) => a + Number(b), 0); return n; }
     const caminoDeVida = (iso) => iso ? reducir(iso.replace(/-/g, '').split('').reduce((a, b) => a + Number(b), 0)) : null;
-    function numeroNombre(nom) {
-        if (!nom) return null;
-        const limpio = nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
-        if (!limpio) return null;
-        return reducir(limpio.split('').reduce((a, ch) => a + ((ch.charCodeAt(0) - 65) % 9) + 1, 0));
+    const letrasNombre = (nom) => (nom || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+    const valorLetra = (ch) => ((ch.charCodeAt(0) - 65) % 9) + 1;
+    function numeroNombre(nom, filtro) {
+        const l = letrasNombre(nom).split('').filter((ch) => !filtro || filtro(ch));
+        return l.length ? reducir(l.reduce((a, ch) => a + valorLetra(ch), 0)) : null;
+    }
+    const esVocal = (ch) => 'AEIOU'.includes(ch);
+    function anioPersonalDe(iso) {
+        if (!iso) return null;
+        const [, m, d] = iso.split('-');
+        return reducir(`${d}${m}${new Date().getFullYear()}`.split('').reduce((a, b) => a + Number(b), 0));
     }
     function medallonNumero(n, etiqueta) {
         return `<div class="or-num-medallon"><svg viewBox="0 0 120 120">
@@ -836,12 +842,13 @@
     function renderNumerologia() {
         const c = cont('numerologia');
         if (!c) return;
-        const datos = (q) => { const p = PERFILES[q] || {}; return { vida: caminoDeVida(p.nac), alma: numeroNombre(p.nombreCompleto || nombre(q)), p }; };
+        const datos = (q) => { const p = PERFILES[q] || {}, nom = p.nombreCompleto || nombre(q);
+            return { vida: caminoDeVida(p.nac), alma: numeroNombre(nom), corazon: numeroNombre(nom, esVocal), perso: numeroNombre(nom, (ch) => !esVocal(ch)), anio: anioPersonalDe(p.nac), nom, p }; };
         const a = datos(yo()), b = datos(elOtro());
-        const bloque = (q, d) => `<div class="or-num-persona"><b>${esc(nombre(q))}</b>
-            <div class="or-num-fila">${medallonNumero(d.vida, 'Camino de vida')}${medallonNumero(d.alma, 'Nombre')}</div>
-            ${d.vida ? `<div class="or-lectura-nom">${esc(D.numeros[d.vida][0])}</div><div>${esc(D.numeros[d.vida][1])}</div>` : `<div class="texto-tenue">${q === yo() ? 'Cargá tu fecha abajo' : 'Todavía no cargó su fecha'}</div>`}
-            ${d.alma ? `<div class="texto-tenue or-ayuda">Por el nombre${d.p.nombreCompleto ? '' : ' (corto)'}: ${esc(D.numeros[d.alma][0])}</div>` : ''}</div>`;
+        const linea = (n, t, txt) => n ? `<div class="or-lectura-item"><div class="or-lectura-pos">${t} · ${n}</div><div class="or-lectura-nom">${esc(D.numeros[n][0])}</div><div>${esc(txt || D.numeros[n][1])}</div></div>` : '';
+        const bloque = (q, d) => `<div class="or-num-persona-full"><div class="or-lectura-nom">${esc(nombre(q))}</div><div class="texto-tenue">${esc(d.nom)}${d.p.nac ? ' · ' + fechaLinda(d.p.nac) : ''}</div>
+            <div class="or-num-fila">${medallonNumero(d.vida, 'Vida')}${medallonNumero(d.alma, 'Expresión')}${medallonNumero(d.corazon, 'Alma')}${medallonNumero(d.perso, 'Persona')}${medallonNumero(d.anio, 'Año ' + new Date().getFullYear())}</div>
+            <div class="or-lectura">${linea(d.vida, 'Camino de vida: su misión')}${linea(d.alma, 'Expresión: sus talentos (todo el nombre)')}${linea(d.corazon, 'Alma: lo que desea su corazón (vocales)')}${linea(d.perso, 'Personalidad: cómo lo ven (consonantes)')}${linea(d.anio, 'Año personal ' + new Date().getFullYear(), D.anioPersonal[d.anio])}</div></div>`;
         let pareja = '';
         if (a.vida && b.vida) {
             const np = reducir(a.vida + b.vida);
@@ -851,10 +858,10 @@
                 <div class="or-titulo">Numerología</div>
                 <div class="or-sub">Los números escondidos en sus fechas y sus nombres</div>
                 ${pareja}
-                <div class="or-num-par">${bloque(yo(), a)}${bloque(elOtro(), b)}</div>
+                ${bloque(yo(), a)}${bloque(elOtro(), b)}
             </div>
             <details class="panel" ${a.p.nac ? '' : 'open'}><summary>✍️ ${a.p.nac ? 'Cambiar mis datos' : 'Cargá tus datos'}</summary>${formularioPerfil('numerologia', true)}
-                <div class="texto-tenue or-ayuda">El camino de vida suma todos los dígitos de tu fecha. El del nombre usa la tabla pitagórica (A=1, B=2… I=9, J=1…).</div></details>
+                <div class="texto-tenue or-ayuda">El camino de vida suma todos los dígitos de tu fecha. Los del nombre usan la tabla pitagórica (A=1, B=2… I=9, J=1…): todas las letras dan la expresión, las vocales el alma y las consonantes la personalidad. El año personal suma tu día y mes de nacimiento con el año actual.</div></details>
             ${bloqueHistorial('numerologia')}${otrosOraculos('numerologia')}`;
     }
 
@@ -1435,5 +1442,8 @@
         _kinDe: (iso) => { D = window.ORACULOS_DATOS; return kinDe(iso); }, _nombreKin: (k) => { D = window.ORACULOS_DATOS; return nombreKin(k); }, _oraculoKin: oraculoKin, _f13: fecha13Lunas,
         // Para pruebas: dibujo de una carta suelta.
         _svgCarta: svgCarta,
+        // Herramientas para los oráculos de oraculos-mas.js
+        _h: () => { asegurarRecursos(); return { D, esc, cont, nombre, yo, elOtro, perfiles: () => PERFILES, NAC_BASE, escucharPerfiles, escucharHistorial, bloqueHistorial, otrosOraculos,
+            formularioPerfil, fechaLinda, hoyClave, hash, svgCarta, svgDorso, ROMANOS, reducir, guardarTirada, vib, sonar, diasUTC, espera, lon, cieloHoy }; },
     };
 })();

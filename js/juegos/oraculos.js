@@ -7,8 +7,8 @@
     // Los textos (oraculos-datos.js) se bajan en paralelo con este archivo:
     // se toman recién al abrir un oráculo.
     let D = window.ORACULOS_DATOS;
-    const ICONOS = { tarot: '🔮', cartadeldia: '🌅', signos: '♌', numerologia: '🔢', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱', maya: '🌀', astrologia: '🪐' };
-    const NOMBRES = { tarot: 'Tarot', cartadeldia: 'Carta del día', signos: 'Signos', numerologia: 'Numerología', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica', maya: 'Calendario maya', astrologia: 'Carta natal' };
+    const ICONOS = { tarot: '🔮', cartadeldia: '🌅', signos: '♌', numerologia: '🔢', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱', maya: '🌀', astrologia: '🪐', chino: '🧧' };
+    const NOMBRES = { tarot: 'Tarot', cartadeldia: 'Carta del día', signos: 'Signos', numerologia: 'Numerología', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica', maya: 'Calendario maya', astrologia: 'Carta natal', chino: 'Horóscopo chino' };
 
     const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const azar = (n) => Math.floor(Math.random() * n);
@@ -27,7 +27,7 @@
         D = window.ORACULOS_DATOS;
         if (!document.getElementById('css-oraculos')) {
             const l = document.createElement('link');
-            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=5';
+            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=6';
             document.head.appendChild(l);
         }
         if (!document.getElementById('or-defs')) {
@@ -1270,13 +1270,168 @@
     }
     function astroTab(t) { _astroTab = t; vib(8); renderAstrologia(); }
 
+    // =====================================================================
+    // HORÓSCOPO Y CALENDARIO CHINO
+    // =====================================================================
+    function anioChino(iso) { // año chino (cambia con el Año Nuevo Chino)
+        const [a, m, d] = iso.split('-').map(Number);
+        const ny = D.anioNuevoChino[a] || [2, 4];
+        return (m < ny[0] || (m === ny[0] && d < ny[1])) ? a - 1 : a;
+    }
+    const ciclo = (anio) => ((anio - 4) % 60 + 60) % 60; // 0 = 甲子 (1984)
+    function pilarDia(iso) { const jdn = diasUTC(iso) + 2440588; return (jdn + 49) % 60; }
+    function pilares(iso, hora) {
+        const [a, m, d] = iso.split('-').map(Number);
+        // Año y mes de los "cuatro pilares": empiezan con los términos solares (aprox.).
+        const anioSolar = (m < 2 || (m === 2 && d < 4)) ? a - 1 : a;
+        const inicios = [[2, 4], [3, 6], [4, 5], [5, 6], [6, 6], [7, 7], [8, 8], [9, 8], [10, 8], [11, 7], [12, 7]];
+        let mes = 11; // Buey (6 de enero – 3 de febrero)
+        if (m === 1 && d < 6) mes = 10; else inicios.forEach(([mm, dd], i) => { if (m > mm || (m === mm && d >= dd)) mes = i; });
+        if (m === 12 && d >= 7) mes = 10;
+        const yS = ciclo(anioSolar) % 10, mesS = ((yS % 5) * 2 + 2 + mes) % 10, mesR = (mes + 2) % 12;
+        const dia = pilarDia(iso), dS = dia % 10;
+        const [hh] = (hora || '12:00').split(':').map(Number), hR = Math.floor((hh + 1) / 2) % 12, hS = ((dS % 5) * 2 + hR) % 10;
+        return { anio: [ciclo(anioSolar) % 10, ciclo(anioSolar) % 12], mes: [mesS, mesR], dia: [dS, dia % 12], hora: [hS, hR] };
+    }
+    function relacionChina(a, b) {
+        if (a === b) return 'igual';
+        if ((a - b + 12) % 4 === 0) return 'trino';
+        if ((a + b) % 12 === 1) return 'amigo';
+        if ((a - b + 12) % 12 === 6) return 'choque';
+        return 'neutro';
+    }
+    const artEl = (el) => ({ Madera: 'La madera', Fuego: 'El fuego', Tierra: 'La tierra', Metal: 'El metal', Agua: 'El agua' }[el]);
+    const delAn = (i) => ([0, 5, 7].includes(i) ? 'de la ' : 'del ') + D.animalesChinos[i][0];
+    const laAn = (i) => ([0, 5, 7].includes(i) ? 'la ' : 'el ') + D.animalesChinos[i][0];
+    const nomAnimal = (i) => D.animalesChinos[i][0];
+    function medallonChino(i, el, clase = '') {
+        const E = D.elementosChinos[el], A = D.animalesChinos[i];
+        const gid = 'mc' + Math.random().toString(36).slice(2, 7);
+        return `<svg viewBox="0 0 120 120" class="ch-medallon ${clase}" role="img" aria-label="${A[0]} de ${el}">
+            <defs><radialGradient id="${gid}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="${E[2]}"/><stop offset="1" stop-color="#5a0e12"/></radialGradient></defs>
+            <circle cx="60" cy="60" r="56" fill="#7a1018" stroke="url(#orG-oro)" stroke-width="3"/>
+            <g fill="none" stroke="url(#orG-oro)" stroke-width=".8" opacity=".6">${Array.from({ length: 24 }, (_, k) => { const t = k * Math.PI / 12; return `<line x1="${(60 + 47 * Math.cos(t)).toFixed(1)}" y1="${(60 + 47 * Math.sin(t)).toFixed(1)}" x2="${(60 + 53 * Math.cos(t)).toFixed(1)}" y2="${(60 + 53 * Math.sin(t)).toFixed(1)}"/>`; }).join('')}</g>
+            <circle cx="60" cy="60" r="44" fill="url(#${gid})" stroke="url(#orG-oro)" stroke-width="1.5"/>
+            <text x="60" y="66" class="ch-emoji">${A[1]}</text>
+            <text x="98" y="104" class="ch-hanzi">${A[2]}</text>
+        </svg>`;
+    }
+    function ruedaChina(marcas) {
+        const C = 150; let s = '';
+        D.animalesChinos.forEach((A, i) => {
+            const t = (-90 + i * 30) * Math.PI / 180, x = C + 112 * Math.cos(t), y = C + 112 * Math.sin(t);
+            let m = marcas.filter((mk) => mk.i === i);
+            if (m.length > 1) m = [{ i, t: m.map((x) => x.t).join(' y '), color: '#ffe7a6' }];
+            s += `<g class="ch-rueda-an ${m.length ? 'activo' : ''}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="22" fill="${m.length ? '#b3141d' : '#3a0c12'}" stroke="url(#orG-oro)" stroke-width="${m.length ? 2 : 1}"/>
+                <text x="${x.toFixed(1)}" y="${(y + 7).toFixed(1)}" class="ch-rueda-emoji">${A[1]}</text>
+                ${m.map((mk, j) => `<text x="${x.toFixed(1)}" y="${(y + 36 + j * 11).toFixed(1)}" class="ch-rueda-etq" fill="${mk.color}">${esc(mk.t)}</text>`).join('')}</g>`;
+        });
+        // Trinos de afinidad
+        const tri = [0, 1, 2, 3].map((g) => { const pts = [g, g + 4, g + 8].map((i) => { const t = (-90 + i * 30) * Math.PI / 180; return `${(C + 86 * Math.cos(t)).toFixed(1)},${(C + 86 * Math.sin(t)).toFixed(1)}`; }); return `<polygon points="${pts.join(' ')}" class="ch-trino ${marcas.some((mk) => mk.i % 4 === g) ? 'activo' : ''}"/>`; }).join('');
+        return `<svg viewBox="0 0 300 310" class="ch-rueda"><circle cx="${C}" cy="${C}" r="140" fill="#1a0508" stroke="url(#orG-oro)" stroke-width="1.5"/>
+            <circle cx="${C}" cy="${C}" r="86" fill="none" stroke="url(#orG-oro)" stroke-opacity=".4"/>${tri}
+            <circle cx="${C}" cy="${C}" r="30" fill="#7a1018" stroke="url(#orG-oro)" stroke-width="1.5"/>
+            <path d="M${C} ${C - 30} A15 15 0 0 1 ${C} ${C} A15 15 0 0 0 ${C} ${C + 30} A30 30 0 0 1 ${C} ${C - 30}Z" fill="#f6ecd2"/>
+            <circle cx="${C}" cy="${C - 15}" r="4" fill="#7a1018"/><circle cx="${C}" cy="${C + 15}" r="4" fill="#f6ecd2"/>${s}</svg>`;
+    }
+    function tablaPilares(pl) {
+        const col = (t, [st, br]) => {
+            const S = D.troncosChinos[st], eB = D.ramasElemento[br];
+            return `<div class="ch-pilar"><div class="ch-pilar-t">${t}</div>
+                <div class="ch-tile" style="--c:${D.elementosChinos[S[1]][2]}"><b>${S[0]}</b><span>${S[2] ? '+' : '−'} ${S[1]}</span></div>
+                <div class="ch-tile" style="--c:${D.elementosChinos[eB][2]}"><b>${D.animalesChinos[br][2]}</b><span>${D.animalesChinos[br][1]} ${nomAnimal(br)}</span></div></div>`;
+        };
+        return `<div class="ch-pilares">${col('Hora', pl.hora)}${col('Día', pl.dia)}${col('Mes', pl.mes)}${col('Año', pl.anio)}</div>`;
+    }
+    function balanceChino(pl) {
+        const n = { Madera: 0, Fuego: 0, Tierra: 0, Metal: 0, Agua: 0 };
+        Object.values(pl).forEach(([st, br]) => { n[D.troncosChinos[st][1]]++; n[D.ramasElemento[br]]++; });
+        const max = Object.entries(n).sort((a, b) => b[1] - a[1])[0][0], fal = Object.entries(n).filter(([, v]) => !v).map(([k]) => k);
+        return `<div class="ch-balance">${Object.entries(n).map(([el, v]) => `<div class="ch-bal-item" style="--c:${D.elementosChinos[el][2]}"><div class="ch-bal-barra"><i style="height:${v * 22}%"></i></div><span>${D.elementosChinos[el][0]}</span><small>${el} ${v}</small></div>`).join('')}</div>
+            <div class="texto-tenue or-ayuda">Elemento dominante: <b>${max}</b> (${D.elementosChinos[max][3]}).${fal.length ? ` Le falta ${fal.join(' y ')}: buscalo en colores, comidas y personas.` : ''}</div>`;
+    }
+    function fichaChina(q) {
+        const p = PERFILES[q] || NAC_BASE[q], ac = anioChino(p.nac), cy = ciclo(ac), an = cy % 12, el = D.troncosChinos[cy % 10][1], yang = D.troncosChinos[cy % 10][2];
+        const pl = pilares(p.nac, p.hora), A = D.animalesChinos[an];
+        return `<div class="mk-ficha"><div class="or-lectura-pos">${esc(nombre(q))} · ${fechaLinda(p.nac)}${p.hora ? ' · ' + esc(p.hora) + ' h' : ''}</div>
+            <div class="mk-ficha-cab">${medallonChino(an, el, 'grande')}<div><div class="mk-kin-num">Año chino ${ac}–${ac + 1}</div>
+                <div class="mk-kin-nom">${A[0]} de ${el}</div>
+                <div class="mk-tags"><span>${D.elementosChinos[el][0]} ${el} ${yang ? 'yang' : 'yin'}</span><span>${D.troncosChinos[cy % 10][0]}${A[2]}</span></div></div></div>
+            <div>${esc(A[3])}</div><div class="mk-pareja-txt">💞 ${esc(A[4])}</div>
+            <div class="texto-tenue">${artEl(el)} le suma ${D.elementosChinos[el][3]}.</div>
+            <div class="or-lectura-pos" style="margin-top:6px">Los cuatro pilares del destino</div>
+            ${tablaPilares(pl)}
+            <div class="ch-sec">
+                <div><b>${D.animalesChinos[pl.hora[1]][1]} Ascendente: ${nomAnimal(pl.hora[1])}</b> <span class="texto-tenue">(animal de la hora: cómo se muestra)</span><br>${esc(D.animalesChinos[pl.hora[1]][3])}</div>
+                <div><b>${D.animalesChinos[pl.mes[1]][1]} Animal del mes: ${nomAnimal(pl.mes[1])}</b> <span class="texto-tenue">(su mundo interior)</span></div>
+                <div><b>${D.animalesChinos[pl.dia[1]][1]} Maestro del día: ${D.troncosChinos[pl.dia[0]][0]} ${D.troncosChinos[pl.dia[0]][1]} ${D.troncosChinos[pl.dia[0]][2] ? 'yang' : 'yin'}</b> <span class="texto-tenue">(su esencia, en la astrología BaZi)</span></div>
+            </div>
+            ${balanceChino(pl)}</div>`;
+    }
+    let _chTab = 'ustedes';
+    function iniciarChino() { asegurarRecursos(); escucharPerfiles(renderChino); escucharHistorial('chino'); }
+    function renderChino() {
+        const c = cont('chino');
+        if (!c) return;
+        const hoy = hoyClave();
+        const anim = (q) => { const p = PERFILES[q] || NAC_BASE[q]; return ciclo(anioChino(p.nac)) % 12; };
+        const aY = anim(yo() || 'nico'), aO = anim(elOtro() || 'carito');
+        const tabs = [['ustedes', '🧧 Ustedes'], ['hoy', '🏮 Hoy'], ['anio', '🎆 Este año'], ['animales', '🐉 Los 12']]
+            .map(([id, t]) => `<button class="mk-tab ${_chTab === id ? 'activa' : ''}" onclick="oraculos.chinoTab('${id}')">${t}</button>`).join('');
+        let cuerpo = '';
+        if (_chTab === 'ustedes') {
+            const rel = relacionChina(aY, aO);
+            const txtRel = { igual: `Los dos son ${nomAnimal(aY)}: se entienden sin explicaciones, tienen el mismo ritmo y los mismos valores. Una pareja de cómplices.`, trino: 'Están en el mismo triángulo de afinidad: de las mejores combinaciones del zodíaco chino.', amigo: 'Son "amigos secretos": una alianza muy especial, se protegen y se complementan.', choque: 'Son signos opuestos: se atraen fuerte y se desafían; el amor crece con paciencia.', neutro: 'Una combinación tranquila que se construye día a día.' }[rel];
+            const pct = { igual: 90, trino: 95, amigo: 97, choque: 62, neutro: 78 }[rel];
+            cuerpo = `${ruedaChina([{ i: aY, t: nombre(yo() || 'nico'), color: '#9fd0ff' }, { i: aO, t: nombre(elOtro() || 'carito'), color: '#ffb3c7' }])}
+                <div class="or-compat"><div class="or-compat-titulo">${D.animalesChinos[aY][1]} ${nomAnimal(aY)} + ${nomAnimal(aO)} ${D.animalesChinos[aO][1]}</div>
+                    <div class="or-medidor"><div class="or-medidor-barra" style="--p:${pct}%"></div><span>${pct}%</span></div><div>${esc(txtRel)}</div>
+                    <div class="texto-tenue or-ayuda">Aliados ${delAn(aY)}: ${[4, 8].map((k) => nomAnimal((aY + k) % 12)).join(' y ')} · amigo secreto: ${nomAnimal((13 - aY) % 12)} · opuesto: ${nomAnimal((aY + 6) % 12)}</div></div>
+                ${fichaChina(yo() || 'nico')}${fichaChina(elOtro() || 'carito')}`;
+        } else if (_chTab === 'hoy') {
+            const pd = pilarDia(hoy), dS = D.troncosChinos[pd % 10], dA = pd % 12;
+            const h = cieloHoy(), diaLunar = Math.floor(h.fase / (360 / 29.53)) + 1;
+            const ac = anioChino(hoy), cy = ciclo(ac);
+            const para = (q, a) => { const r = relacionChina(a, dA), hh = hash(hoy + 'chino' + q); return `<div class="mk-para"><b>${esc(nombre(q))}</b> (${nomAnimal(a)}) · ${esc(D.diaChino[r])}<br><span class="texto-tenue">💞 ${esc(D.horoscopo.amor[hh % D.horoscopo.amor.length])} · Color de la suerte: ${esc(D.horoscopo.colores[(hh >>> 7) % D.horoscopo.colores.length])}</span></div>`; };
+            cuerpo = `<div class="mk-ficha"><div class="or-lectura-pos">Calendario chino · ${new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+                <div class="mk-ficha-cab">${medallonChino(dA, D.ramasElemento[dA], 'grande')}<div><div class="mk-kin-num">Día ${dS[0]}${D.animalesChinos[dA][2]}</div>
+                    <div class="mk-kin-nom">Día ${delAn(dA)} de ${dS[1]}</div>
+                    <div class="mk-tags"><span>Día ${diaLunar} de la luna</span><span>Año ${delAn(cy % 12)} de ${D.troncosChinos[cy % 10][1]}</span></div></div></div>
+                <div class="texto-tenue">${artEl(dS[1])} trae ${D.elementosChinos[dS[1]][3]}.</div></div>
+                <div class="mk-paras">${para(yo() || 'nico', aY)}${para(elOtro() || 'carito', aO)}</div>`;
+        } else if (_chTab === 'anio') {
+            const ac = anioChino(hoy), cy = ciclo(ac), aA = cy % 12, el = D.troncosChinos[cy % 10][1];
+            const ny = D.anioNuevoChino[ac + 1];
+            const rel = relacionChina(aY, aA);
+            const txt = (ac === 2026 && aY === 0) ? D.anioRata2026 : `Para ${laAn(aY)}: ${D.diaChino[rel].replace(/^Día/, 'Año').replace('día', 'año')}`;
+            cuerpo = `<div class="mk-ficha"><div class="mk-ficha-cab">${medallonChino(aA, el, 'grande')}<div><div class="mk-kin-num">Año chino ${ac}–${ac + 1}</div>
+                <div class="mk-kin-nom">Año ${delAn(aA)} de ${el}</div>
+                <div class="mk-tags"><span>${D.troncosChinos[cy % 10][0]}${D.animalesChinos[aA][2]}</span>${ny ? `<span>Termina el ${ny[1]}/${ny[0]}/${ac + 1}</span>` : ''}</div></div></div>
+                <div>${esc(D.animalesChinos[aA][3])}</div>
+                <div class="mk-afirmacion">${esc(txt)}</div></div>`;
+        } else {
+            const anioAct = anioChino(hoy);
+            cuerpo = `<div class="ch-grilla">${D.animalesChinos.map((A, i) => { const ys = []; for (let y = anioAct - 72; y <= anioAct; y++) if (ciclo(y) % 12 === i) ys.push(y); return `<details class="ch-an"><summary>${medallonChino(i, D.ramasElemento[i], 'chico')}<b>${A[0]}</b></summary><div>${esc(A[3])}</div><div class="texto-tenue">${ys.slice(-5).join(' · ')}</div></details>`; }).join('')}</div>
+                <div class="texto-tenue or-ayuda">Ojo: el año chino empieza entre el 21 de enero y el 20 de febrero, así que los nacidos en enero o principios de febrero son del animal del año anterior.</div>`;
+        }
+        c.innerHTML = `<div class="or-escena or-escena-chino">
+                <div class="or-titulo">Horóscopo Chino</div>
+                <div class="or-sub">Su animal, sus cuatro pilares y el calendario lunar</div>
+                <div class="mk-tabs">${tabs}</div>
+                <div class="mk-cuerpo">${cuerpo}</div>
+            </div>
+            <details class="panel"><summary>🎂 Cambiar mi fecha de nacimiento</summary>${formularioPerfil('chino', false)}</details>
+            ${bloqueHistorial('chino')}${otrosOraculos('chino')}`;
+    }
+    function chinoTab(t) { _chTab = t; vib(8); renderChino(); }
+
     // ---------- registro ----------
-    const ARRANQUES = { tarot: iniciarTarot, cartadeldia: iniciarCartaDelDia, signos: iniciarSignos, numerologia: iniciarNumerologia, iching: iniciarIChing, galleta: iniciarGalleta, runas: iniciarRunas, bolamagica: iniciarBola, maya: iniciarMaya, astrologia: iniciarAstrologia };
+    const ARRANQUES = { tarot: iniciarTarot, cartadeldia: iniciarCartaDelDia, signos: iniciarSignos, numerologia: iniciarNumerologia, iching: iniciarIChing, galleta: iniciarGalleta, runas: iniciarRunas, bolamagica: iniciarBola, maya: iniciarMaya, astrologia: iniciarAstrologia, chino: iniciarChino };
     window.INICIAR_JUEGO = window.INICIAR_JUEGO || {};
     Object.entries(ARRANQUES).forEach(([id, fn]) => { window.INICIAR_JUEGO[id] = fn; });
     window.oraculos = {
         iniciar: (id) => ARRANQUES[id] && ARRANQUES[id](),
-        tiradaTarot, elegirTarot, verCarta, guardarDatos, revelarCartaDelDia, tirarMonedas, partirGalleta, sacarRunas, agitarBola, mayaTab, verKin, buscarKin, astroTab, _cielo: cieloHoy,
+        tiradaTarot, elegirTarot, verCarta, guardarDatos, revelarCartaDelDia, tirarMonedas, partirGalleta, sacarRunas, agitarBola, mayaTab, verKin, buscarKin, astroTab, chinoTab, _pilares: (i, h) => { D = window.ORACULOS_DATOS; return pilares(i, h); }, _anioChino: (i) => { D = window.ORACULOS_DATOS; return anioChino(i); },
         _kinDe: (iso) => { D = window.ORACULOS_DATOS; return kinDe(iso); }, _nombreKin: (k) => { D = window.ORACULOS_DATOS; return nombreKin(k); }, _oraculoKin: oraculoKin, _f13: fecha13Lunas,
         // Para pruebas: dibujo de una carta suelta.
         _svgCarta: svgCarta,

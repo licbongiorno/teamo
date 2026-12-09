@@ -19,7 +19,7 @@ window.CATEGORIAS = [
     { id: 'cooperativosvivo', nombre: 'Cooperativos en Vivo', icono: '🤝', iconoSvg: 'icono-personas', color: '#f5d9a0', desc: 'Cooperan en el momento: se entienden mejor si los dos están conectados a la vez.' },
     { id: 'conexion',     nombre: 'Conexión',     icono: '💬', iconoSvg: 'icono-chat',      color: '#c9b6ff', desc: 'Para conocerse mejor, preguntarse cosas y comparar qué tanto coinciden.' },
     { id: 'reflexion',    nombre: 'Reflexión',    icono: '🌙', iconoSvg: 'icono-luna',      color: '#a8edea', desc: 'Preguntas más profundas, para pensar y compartir lo que sienten.' },
-    { id: 'oraculos',     nombre: 'Oráculos',     icono: '🔮', iconoSvg: 'icono-bola-cristal', color: '#e0b453', desc: 'Tarot, carta natal, calendario maya, signos, numerología, I Ching, runas, galletas y la bola mágica: pregúntenle al universo.' },
+    { id: 'oraculos',     nombre: 'Oráculos',     icono: '🔮', iconoSvg: 'icono-bola-cristal', color: '#e0b453', desc: 'Tarot, carta natal, horóscopo chino, calendario maya, signos, numerología, I Ching, runas, galletas y la bola mágica: pregúntenle al universo.' },
     { id: 'cuidado',          nombre: 'Cuidado Compartido', icono: '🌱', iconoSvg: 'icono-brote',    color: '#b8e8c9', desc: 'Algo que van armando o cuidando de a poco, sin apuro: no hace falta estar los dos a la vez.' },
 ];
 
@@ -27,6 +27,7 @@ window.JUEGOS = [
     // ---- ORÁCULOS (js/juegos/oraculos.js) ----
     { id:'tarot', nombre:'Tarot', icono:'🔮', iconoSvg:'icono-bola-cristal', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Los 22 arcanos mayores: elegí del abanico y descubrí tu tirada (también de a dos).' },
     { id:'astrologia', nombre:'Carta Natal', icono:'🪐', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Las cartas natales de los dos, su sinastría y el cielo de hoy.' },
+    { id:'chino', nombre:'Horóscopo Chino', icono:'🧧', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Su animal, sus cuatro pilares, el calendario chino de hoy y el año que viene.' },
     { id:'maya', nombre:'Calendario Maya', icono:'🌀', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Sus kines, la energía del día, el Tzolkin y las 13 lunas.' },
     { id:'cartadeldia', nombre:'Carta del Día', icono:'🌅', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Una carta de tarot para cada uno, distinta cada día. ¿Qué le tocó al otro?' },
     { id:'signos', nombre:'Signos', icono:'♌', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Compatibilidad astral de los dos y el horóscopo de hoy.' },

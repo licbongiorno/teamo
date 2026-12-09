@@ -402,3 +402,48 @@ Object.assign(window.ORACULOS_DATOS, {
     ],
     fasesLuna: ['Luna nueva 🌑', 'Luna creciente 🌒', 'Cuarto creciente 🌓', 'Gibosa creciente 🌔', 'Luna llena 🌕', 'Gibosa menguante 🌖', 'Cuarto menguante 🌗', 'Luna menguante 🌘'],
 });
+
+// ---------- Horóscopo chino ----------
+Object.assign(window.ORACULOS_DATOS, {
+    // [nombre, emoji, carácter, cómo es, en el amor]
+    animalesChinos: [
+        ['Rata', '🐀', '子', 'Ingeniosa, encantadora, rápida para ver oportunidades y muy leal a los suyos.', 'Romántica y protectora: cuando ama, guarda y cuida todo para su pareja.'],
+        ['Buey', '🐂', '丑', 'Paciente, trabajador, confiable y de palabra.', 'Constante y fiel; demuestra el amor con hechos, no con discursos.'],
+        ['Tigre', '🐅', '寅', 'Valiente, apasionado, rebelde y generoso.', 'Intenso y aventurero; necesita emoción y libertad.'],
+        ['Conejo', '🐇', '卯', 'Dulce, diplomático, sensible y con buen gusto.', 'Tierno y hogareño; busca paz y armonía en la pareja.'],
+        ['Dragón', '🐉', '辰', 'Carismático, seguro, con energía de líder y mucha suerte.', 'Apasionado y magnético; ama a lo grande.'],
+        ['Serpiente', '🐍', '巳', 'Sabia, intuitiva, elegante y misteriosa.', 'Seductora y profunda; cuando elige, elige para siempre.'],
+        ['Caballo', '🐎', '午', 'Libre, alegre, inquieto y lleno de energía.', 'Enamoradizo y fogoso; necesita movimiento y aventuras de a dos.'],
+        ['Cabra', '🐐', '未', 'Artista, amable, soñadora y compasiva.', 'Romántica y cariñosa; florece cuando se siente segura.'],
+        ['Mono', '🐒', '申', 'Divertido, ingenioso, curioso y muy hábil.', 'Juguetón y seductor; necesita reírse con su pareja.'],
+        ['Gallo', '🐓', '酉', 'Honesto, detallista, trabajador y orgulloso.', 'Leal y atento a los detalles; le gusta lucirse con quien ama.'],
+        ['Perro', '🐕', '戌', 'Leal, justo, protector y de buen corazón.', 'Fiel como ninguno; da todo por la persona que ama.'],
+        ['Cerdo', '🐖', '亥', 'Generoso, sincero, disfrutón y bondadoso.', 'Tierno y entregado; ama los placeres compartidos.'],
+    ],
+    // [carácter, elemento, yang?]
+    troncosChinos: [['甲', 'Madera', 1], ['乙', 'Madera', 0], ['丙', 'Fuego', 1], ['丁', 'Fuego', 0], ['戊', 'Tierra', 1], ['己', 'Tierra', 0], ['庚', 'Metal', 1], ['辛', 'Metal', 0], ['壬', 'Agua', 1], ['癸', 'Agua', 0]],
+    ramasElemento: ['Agua', 'Tierra', 'Madera', 'Madera', 'Tierra', 'Fuego', 'Fuego', 'Tierra', 'Metal', 'Metal', 'Tierra', 'Agua'],
+    // [emoji, carácter, color, qué aporta]
+    elementosChinos: {
+        Madera: ['🌳', '木', '#6fbf73', 'crecimiento, creatividad y generosidad'],
+        Fuego: ['🔥', '火', '#ff7043', 'pasión, alegría y entusiasmo'],
+        Tierra: ['⛰️', '土', '#d4a45a', 'estabilidad, paciencia y cuidado'],
+        Metal: ['⚔️', '金', '#cfd8dc', 'determinación, orden y justicia'],
+        Agua: ['💧', '水', '#5c9ded', 'intuición, sabiduría y adaptación'],
+    },
+    // Año nuevo chino [año, mes, día]
+    anioNuevoChino: { 1980: [2, 16], 1981: [2, 5], 1982: [1, 25], 1983: [2, 13], 1984: [2, 2], 1985: [2, 20], 1986: [2, 9], 1987: [1, 29], 1988: [2, 17], 1989: [2, 6],
+        1990: [1, 27], 1991: [2, 15], 1992: [2, 4], 1993: [1, 23], 1994: [2, 10], 1995: [1, 31], 1996: [2, 19], 1997: [2, 7], 1998: [1, 28], 1999: [2, 16],
+        2000: [2, 5], 2001: [1, 24], 2002: [2, 12], 2003: [2, 1], 2004: [1, 22], 2005: [2, 9], 2006: [1, 29], 2007: [2, 18], 2008: [2, 7], 2009: [1, 26],
+        2010: [2, 14], 2011: [2, 3], 2012: [1, 23], 2013: [2, 10], 2014: [1, 31], 2015: [2, 19], 2016: [2, 8], 2017: [1, 28], 2018: [2, 16], 2019: [2, 5],
+        2020: [1, 25], 2021: [2, 12], 2022: [2, 1], 2023: [1, 22], 2024: [2, 10], 2025: [1, 29], 2026: [2, 17], 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3] },
+    // Cómo le va a cada animal el día según el animal del día.
+    diaChino: {
+        igual: 'Día de tu propio animal: estás en tu salsa, todo se acomoda a tu ritmo.',
+        trino: 'Día de un animal aliado: la suerte acompaña, buen día para proponer y concretar.',
+        amigo: 'Día de tu amigo secreto: llegan ayudas inesperadas y momentos dulces.',
+        choque: 'Día de choque: paciencia, evitá discusiones y decisiones apuradas.',
+        neutro: 'Día tranquilo: ni viento a favor ni en contra, ideal para lo cotidiano.',
+    },
+    anioRata2026: 'El 2026 es año del Caballo de Fuego, y el Caballo es el opuesto de la Rata: en astrología china se dice que la Rata "choca con el Tai Sui". Es un año de movimiento y cambios, de esos que sacuden la rutina. El consejo: no forzar nada, cuidarse el uno al otro, ahorrar energía y apoyarse en la pareja. Lo bueno es que son dos Ratas: juntas se cuidan las espaldas como nadie.',
+});

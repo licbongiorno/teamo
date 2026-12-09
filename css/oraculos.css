@@ -361,3 +361,33 @@
 .as-asp-g { font-size: 1rem; color: #ffe7a6; text-align: center; }
 .as-cielo { display: flex; gap: 12px; align-items: center; }
 .as-luna { width: 90px; flex: none; }
+
+/* ---------- Horóscopo chino ---------- */
+.or-escena-chino { background: radial-gradient(ellipse 120% 80% at 50% 0%, #6a1218 0%, #3a080d 50%, #160305 100%); }
+.ch-medallon { display: block; flex: none; }
+.ch-medallon.grande { width: 96px; filter: drop-shadow(0 0 12px rgba(255, 120, 80, 0.45)); animation: mk-latir 4s ease-in-out infinite; }
+.ch-medallon.chico { width: 56px; margin: 0 auto 2px; }
+.ch-emoji { font-size: 44px; text-anchor: middle; dominant-baseline: middle; }
+.ch-hanzi { font-size: 18px; text-anchor: middle; fill: #ffe7a6; font-weight: 700; paint-order: stroke; stroke: #5a0e12; stroke-width: 3px; }
+.ch-rueda { width: 100%; max-width: 340px; margin: 0 auto; display: block; }
+.ch-rueda-emoji { font-size: 22px; text-anchor: middle; }
+.ch-rueda-etq { font-size: 10px; font-weight: 700; text-anchor: middle; }
+.ch-rueda-an.activo circle { filter: url(#or-brillo-fuerte); }
+.ch-trino { fill: none; stroke: #e0b453; stroke-opacity: 0.15; stroke-width: 1; }
+.ch-trino.activo { stroke-opacity: 0.8; stroke-width: 1.5; fill: rgba(224, 180, 83, 0.08); }
+.ch-pilares { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ch-pilar { display: flex; flex-direction: column; gap: 4px; text-align: center; }
+.ch-pilar-t { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; }
+.ch-tile { padding: 6px 2px; border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 45%, transparent), rgba(0, 0, 0, 0.35)); border: 1px solid var(--c); }
+.ch-tile b { display: block; font-size: 1.6rem; line-height: 1.1; color: #fff3d0; text-shadow: 0 0 8px var(--c); }
+.ch-tile span { font-size: 0.6rem; }
+.ch-sec { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; }
+.ch-balance { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; font-size: 0.7rem; }
+.ch-bal-barra { height: 60px; display: flex; align-items: flex-end; justify-content: center; border-radius: 8px; background: rgba(255, 255, 255, 0.05); overflow: hidden; }
+.ch-bal-barra i { display: block; width: 60%; border-radius: 6px 6px 0 0; background: var(--c); box-shadow: 0 0 10px var(--c); transition: height 0.6s; }
+.ch-bal-item small { display: block; opacity: 0.75; }
+.ch-grilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ch-an { border-radius: 12px; background: rgba(0, 0, 0, 0.25); padding: 6px; font-size: 0.72rem; text-align: center; }
+.ch-an summary { list-style: none; cursor: pointer; }
+.ch-an summary::-webkit-details-marker { display: none; }
+.ch-an[open] { grid-column: 1 / -1; }

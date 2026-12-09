@@ -32,7 +32,7 @@
     <link rel="preconnect" href="https://s.ytimg.com">
     <link rel="preconnect" href="https://i.ytimg.com">
     <link rel="dns-prefetch" href="https://www.youtube.com">
-    <link rel="stylesheet" href="css/refugio.css?v=10">
+    <link rel="stylesheet" href="css/refugio.css?v=12">
     <link rel="stylesheet" href="css/auth-gate.css?v=2">
 </head>
 
@@ -86,7 +86,7 @@
         <section class="pantalla pantalla-puerta">
             <div class="marco-exterior" id="marco-exterior">
                 <div id="luz-interior" class="interior-casa" onclick="revelarSecreto(event)">
-                    <img class="foto-puerta" src="https://i.postimg.cc/QtLY0Cnx/78df8d38-6373-43d9-9323-70ba109c8c91.png" alt="Carito" loading="lazy" decoding="async">
+                    <img class="foto-puerta" data-src="https://i.postimg.cc/QtLY0Cnx/78df8d38-6373-43d9-9323-70ba109c8c91.png" alt="Carito" decoding="async">
                 </div>
                 <div id="puerta-id" class="puerta" onclick="interaccionPuerta(event)">
                     <div class="bisagra bisagra-arriba"></div>
@@ -126,7 +126,7 @@
             <div class="info-cancion" id="info-cancion">🎵 Cargando...</div>
             <div class="barra-progreso-container">
                 <span class="tiempo" id="tiempo-actual">0:00</span>
-                <input type="range" id="barra-progreso" min="0" max="100" value="0" step="0.1">
+                <input type="range" id="barra-progreso" aria-label="Progreso de la canción" min="0" max="100" value="0" step="0.1">
                 <span class="tiempo" id="tiempo-total">0:00</span>
             </div>
             <div class="controles-audio">
@@ -138,7 +138,7 @@
             </div>
             <div class="control-volumen">
                 <span>🔉</span>
-                <input type="range" id="volumen" min="0" max="1" step="0.05" value="0.8" onchange="cambiarVolumen(this.value)" oninput="cambiarVolumen(this.value)">
+                <input type="range" id="volumen" aria-label="Volumen" min="0" max="1" step="0.05" value="0.8" onchange="cambiarVolumen(this.value)" oninput="cambiarVolumen(this.value)">
                 <span>🔊</span>
             </div>
         </div>
@@ -243,12 +243,12 @@
         <div class="panel-gratitud" id="panel-gratitud">
             <div class="header-gratitud">
                 <span class="titulo-gratitud">Hoy te amo por... 💛</span>
-                <button class="btn-cerrar-gratitud" onclick="toggleGratitud(event)">✕</button>
+                <button class="btn-cerrar-gratitud" onclick="toggleGratitud(event)" aria-label="Cerrar" type="button">✕</button>
             </div>
             <div class="lista-gratitud" id="lista-gratitud"></div>
             <div class="input-gratitud-area">
-                <input type="text" id="input-gratitud" placeholder="Hoy te amo por..." maxlength="140" autocomplete="off" onkeypress="verificarEnterGratitud(event)">
-                <button class="btn-enviar-gratitud" onclick="guardarGratitud()">➤</button>
+                <input type="text" id="input-gratitud" aria-label="Escribí por qué lo/la amás hoy" placeholder="Hoy te amo por..." maxlength="140" autocomplete="off" onkeypress="verificarEnterGratitud(event)">
+                <button class="btn-enviar-gratitud" onclick="guardarGratitud()" aria-label="Guardar" type="button">➤</button>
             </div>
         </div>
         <div class="burbuja-gratitud" id="burbuja-gratitud" onclick="toggleGratitud(event)" title="Rincón de la gratitud" role="button" aria-label="Abrir el rincón de la gratitud"><svg class="icono-svg"><use href="#icono-corazon-chispa"></use></svg></div>
@@ -259,7 +259,7 @@
         <div class="panel-deseos" id="panel-deseos">
             <div class="header-deseos">
                 <span class="titulo-deseos">Nuestra lista de deseos 🌠</span>
-                <button class="btn-cerrar-deseos" onclick="toggleDeseos(event)">✕</button>
+                <button class="btn-cerrar-deseos" onclick="toggleDeseos(event)" aria-label="Cerrar" type="button">✕</button>
             </div>
             <div class="tabs-deseos">
                 <div class="tab-deseo activo" id="tab-deseo-pendientes" onclick="cambiarTabDeseos('pendientes')">🤍 Para soñar</div>
@@ -267,8 +267,8 @@
             </div>
             <div class="lista-deseos" id="lista-deseos"></div>
             <div class="input-deseos-area">
-                <input type="text" id="input-deseo" placeholder="Un sueño para cumplir juntos..." maxlength="140" autocomplete="off" onkeypress="verificarEnterDeseo(event)">
-                <button class="btn-enviar-deseo" onclick="agregarDeseo()">➤</button>
+                <input type="text" id="input-deseo" aria-label="Escribí un deseo" placeholder="Un sueño para cumplir juntos..." maxlength="140" autocomplete="off" onkeypress="verificarEnterDeseo(event)">
+                <button class="btn-enviar-deseo" onclick="agregarDeseo()" aria-label="Agregar deseo" type="button">➤</button>
             </div>
         </div>
         <div class="burbuja-deseos" id="burbuja-deseos" onclick="toggleDeseos(event)" title="Lista de deseos juntos" role="button" aria-label="Abrir la lista de deseos juntos"><svg class="icono-svg"><use href="#icono-estrella-fugaz"></use></svg></div>
@@ -279,7 +279,7 @@
         <div class="panel-preguntas" id="panel-preguntas">
             <div class="header-preguntas">
                 <span class="titulo-preguntas">Preguntas para nosotros ❓</span>
-                <button class="btn-cerrar-preguntas" onclick="togglePreguntas(event)">✕</button>
+                <button class="btn-cerrar-preguntas" onclick="togglePreguntas(event)" aria-label="Cerrar" type="button">✕</button>
             </div>
             <div class="cuerpo-preguntas">
                 <a class="link-pingpong-inicio" href="juegos.html?juego=pingpong">🏓 Jugar al Ping Pong por turnos <small>+1600 preguntas reflexivas que no se repiten, por WhatsApp</small></a>
@@ -293,7 +293,7 @@
     <div id="reloj-flotante" class="reloj-flotante">
         <div class="panel-reloj" id="panel-reloj">
             <div class="header-reloj">
-                <button class="btn-cerrar-reloj" onclick="toggleReloj(event)">✕</button>
+                <button class="btn-cerrar-reloj" onclick="toggleReloj(event)" aria-label="Cerrar" type="button">✕</button>
             </div>
             <div class="fr-subtitulo" id="fr-subtitulo">Cuenta regresiva</div>
             <div class="fr-titulo" id="fr-titulo">La primera vez que nos vamos a ver</div>
@@ -311,7 +311,7 @@
 
     <!-- ====== MODAL: BOLETO DE AVIÓN DORADO ====== -->
     <div id="modal-boleto" class="modal-boleto oculto">
-        <button class="btn-cerrar-boleto" onclick="cerrarBoleto()">✕</button>
+        <button class="btn-cerrar-boleto" onclick="cerrarBoleto()" aria-label="Cerrar" type="button">✕</button>
         <div>
             <div class="pase-abordar" id="pase-abordar">
                 <div class="pase-holograma" id="pase-holograma"></div>
@@ -342,7 +342,7 @@
 
     <!-- ====== MODAL: TICKET DIARIO DE PAREJA ====== -->
     <div id="modal-ticket" class="modal-ticket oculto">
-        <button class="btn-cerrar-ticket" onclick="cerrarTicket()">✕</button>
+        <button class="btn-cerrar-ticket" onclick="cerrarTicket()" aria-label="Cerrar" type="button">✕</button>
         <div class="ticket-tarjeta" id="ticket-tarjeta">
             <div class="ticket-titulo">Ticket Diario 🎟️</div>
             <div class="ticket-subtitulo">Un vale nuevo cada día, para pedirnos cosas lindas</div>
@@ -369,7 +369,7 @@
 
     <!-- ====== MODAL: CAMINO DE SANACIÓN ====== -->
     <div id="modal-sanacion" class="modal-sanacion oculto">
-        <button class="btn-cerrar-sanacion" onclick="cerrarSanacion()">✕</button>
+        <button class="btn-cerrar-sanacion" onclick="cerrarSanacion()" aria-label="Cerrar" type="button">✕</button>
         <div class="sanacion-tarjeta" id="sanacion-tarjeta">
 
             <!-- Vista normal: corazón de cristal + calendario + mensaje del día -->
@@ -414,7 +414,7 @@
                         <div class="sanacion-parada-cuenta" id="sanacion-proxima-cuenta"></div>
                         <button class="btn-editar-fecha" onclick="toggleEdicionFecha()" title="Editar la fecha de la próxima sesión">✏️ Editar fecha</button>
                         <div class="sanacion-edicion-fecha oculto" id="sanacion-edicion-fecha">
-                            <input type="date" id="input-proxima-fecha" touch-action="manipulation">
+                            <input type="date" id="input-proxima-fecha" aria-label="Fecha de la próxima sesión" touch-action="manipulation">
                             <button onclick="guardarProximaFecha()">Guardar</button>
                         </div>
                         <p class="sanacion-edicion-nota">Si la cambiás, el resto de las fechas se recalculan solas cada 21 días.</p>
@@ -441,7 +441,7 @@
 
     <!-- ====== MODAL: EL CIELO DE NUESTRO PRIMER DÍA ====== -->
     <div id="modal-cielo" class="modal-cielo oculto">
-        <button class="btn-cerrar-cielo" onclick="cerrarCielo()">✕</button>
+        <button class="btn-cerrar-cielo" onclick="cerrarCielo()" aria-label="Cerrar" type="button">✕</button>
         <canvas id="canvas-constelacion"></canvas>
         <div class="texto-cielo" id="texto-cielo">Así será nuestro cielo</div>
         <div class="subtexto-cielo" id="subtexto-cielo">25 de agosto de 2026 · Buenos Aires, Argentina</div>
@@ -453,7 +453,7 @@
             <h3>Nuestra Llave Secreta 🗝️</h3>
             <p>Escribí tu nombre (nico o carito)</p>
             <form onsubmit="return false;">
-                <input type="password" id="input-clave" placeholder="Tu nombre..." autocomplete="off" onkeypress="verificarEnterAcceso(event)">
+                <input type="password" id="input-clave" aria-label="Tu nombre" placeholder="Tu nombre..." autocomplete="off" onkeypress="verificarEnterAcceso(event)">
                 <button onclick="verificarIdentidad()">Entrar</button>
             </form>
             <div id="error-clave" class="error-texto"></div>
@@ -467,12 +467,12 @@
                 <span class="titulo-chat">Nuestro Chat 💬</span>
                 <button class="btn-pense-en-vos" id="btn-pense-en-vos" onclick="enviarPenseEnVos()" title="Mandar un &quot;pensé en vos&quot;">💗</button>
                 <button class="btn-zumbido-chat" id="btn-zumbido-chat" onclick="enviarZumbido()" title="Mandar un zumbido"><svg class="icono-svg"><use href="#icono-zumbido"></use></svg></button>
-                <button class="btn-cerrar-chat" onclick="toggleChat(event)">✕</button>
+                <button class="btn-cerrar-chat" onclick="toggleChat(event)" aria-label="Cerrar" type="button">✕</button>
             </div>
             <div class="mensajes-chat" id="mensajes-chat"></div>
             <div class="input-chat-area">
-                <input type="text" id="input-chat" placeholder="Escribí un mensajito..." autocomplete="off" onkeypress="verificarEnterChat(event)">
-                <button class="btn-enviar-chat" onclick="enviarMensajeChat()">➤</button>
+                <input type="text" id="input-chat" aria-label="Mensaje" placeholder="Escribí un mensajito..." autocomplete="off" onkeypress="verificarEnterChat(event)">
+                <button class="btn-enviar-chat" onclick="enviarMensajeChat()" aria-label="Enviar mensaje" type="button">➤</button>
             </div>
         </div>
         <div class="burbuja-chat" id="burbuja-chat" onclick="toggleChat(event)" title="Abrir chat" role="button" aria-label="Abrir nuestro chat privado"><svg class="icono-svg"><use href="#icono-chat"></use></svg></div>
@@ -486,7 +486,7 @@
         </div>
 
         <div class="muro-input-container">
-            <textarea id="texto-muro" placeholder="Dejá una carta, un pensamiento o un recuerdo para la eternidad..." rows="3"></textarea>
+            <textarea id="texto-muro" aria-label="Mensaje para el muro" placeholder="Dejá una carta, un pensamiento o un recuerdo para la eternidad..." rows="3"></textarea>
             <button class="btn-publicar-muro" onclick="guardarEnMuro()">Inmortalizar mensaje ✨</button>
         </div>
 
@@ -513,7 +513,7 @@
 
     <!-- "¡Te toca!": globito sobre el planeta Juegos con las partidas
          por turnos donde te toca jugar (usa los nombres de juegos-data.js). -->
-    <script src="js/juegos-data.js?v=45"></script>
+    <script src="js/juegos-data.js?v=46"></script>
     <script src="js/te-toca.js?v=11"></script>
     <!-- Reloj compartido y todo lo "en vivo": presencia (puntito verde
          sobre el planeta Juegos), invitaciones a jugar y reacciones. -->
@@ -521,6 +521,6 @@
     <script src="js/presencia.js?v=7"></script>
     <script src="js/chokurei-aviso.js?v=1"></script>
 
-    <script src="js/index-refugio.js?v=10"></script>
+    <script src="js/index-refugio.js?v=11"></script>
 </body>
 </html>

@@ -1,0 +1,683 @@
+// ==================== ORÁCULOS ====================
+// Sección "Oráculos": Tarot, I Ching, Galleta de la Fortuna, Runas y
+// Bola Mágica. Todo se dibuja acá (SVG + CSS en css/oraculos.css), sin
+// imágenes. Cada tirada se guarda en juegos/oraculos (últimas 24) para
+// que el otro vea qué le salió. Los textos están en oraculos-datos.js.
+(function () {
+    // Los textos (oraculos-datos.js) se bajan en paralelo con este archivo:
+    // se toman recién al abrir un oráculo.
+    let D = window.ORACULOS_DATOS;
+    const ICONOS = { tarot: '🔮', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱' };
+    const NOMBRES = { tarot: 'Tarot', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica' };
+
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const azar = (n) => Math.floor(Math.random() * n);
+    const mezclar = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = azar(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+    const sonar = (n) => { if (window.sfx && window.sfx[n]) window.sfx[n](); };
+    const vib = (p) => { if (typeof vibrarJ === 'function') vibrarJ(p); };
+    const cont = (id) => document.getElementById('contenido-' + id);
+    const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    const yo = () => (typeof miIdentidad !== 'undefined' ? miIdentidad : null);
+    const elOtro = () => (typeof miRival !== 'undefined' ? miRival : null);
+    const nombre = (q) => (typeof nombreJugador === 'function' ? nombreJugador(q) : q);
+    const pregunta = (id) => (document.getElementById('or-preg-' + id)?.value || '').trim();
+
+    // ---------- estilos y degradés compartidos ----------
+    function asegurarRecursos() {
+        D = window.ORACULOS_DATOS;
+        if (!document.getElementById('css-oraculos')) {
+            const l = document.createElement('link');
+            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=2';
+            document.head.appendChild(l);
+        }
+        if (!document.getElementById('or-defs')) {
+            document.body.insertAdjacentHTML('beforeend', `<svg id="or-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+                <linearGradient id="orG-oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c1"/><stop offset=".45" stop-color="#e0b453"/><stop offset="1" stop-color="#9c6b1f"/></linearGradient>
+                <radialGradient id="orG-fondo" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#3a2466"/><stop offset=".6" stop-color="#1b1238"/><stop offset="1" stop-color="#0b0820"/></radialGradient>
+                <radialGradient id="orG-dorso" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#5b2a6e"/><stop offset="1" stop-color="#1a0d2b"/></radialGradient>
+                <radialGradient id="orG-piedra" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#a7a3a0"/><stop offset=".55" stop-color="#6c6764"/><stop offset="1" stop-color="#3a3634"/></radialGradient>
+                <radialGradient id="orG-galleta" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#ffe3a3"/><stop offset=".6" stop-color="#e6a94f"/><stop offset="1" stop-color="#b8742a"/></radialGradient>
+                <radialGradient id="orG-moneda" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0b8"/><stop offset=".6" stop-color="#d7a640"/><stop offset="1" stop-color="#8a5f1a"/></radialGradient>
+                <radialGradient id="orG-moneda-b" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e3d2b0"/><stop offset=".6" stop-color="#9a8257"/><stop offset="1" stop-color="#4f3f24"/></radialGradient>
+                <radialGradient id="orG-vineta" cx=".5" cy=".45" r=".72"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+                <filter id="or-brillo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                <filter id="or-brillo-fuerte" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs></svg>`);
+        }
+    }
+
+    // ---------- historial compartido ----------
+    const refOr = () => window.doc(window.db, 'juegos', 'oraculos');
+    async function guardarTirada(tipo, titulo, texto, preg) {
+        if (!window.runTransaction || !window.db || !yo()) return;
+        try {
+            await window.runTransaction(window.db, async (tx) => {
+                const s = await tx.get(refOr());
+                const h = (s.exists() && Array.isArray(s.data().historial)) ? s.data().historial : [];
+                h.push({ quien: yo(), tipo, titulo: String(titulo).slice(0, 120), texto: String(texto).slice(0, 260), pregunta: String(preg || '').slice(0, 140), ts: Date.now() });
+                tx.set(refOr(), { historial: h.slice(-24) }, { merge: true });
+            });
+        } catch (e) { console.warn('No se pudo guardar la tirada', e); }
+    }
+    function escucharHistorial(id) {
+        if (window._unsubOraculos) window._unsubOraculos();
+        if (!window.onSnapshot || !window.db) return;
+        window._unsubOraculos = window.onSnapshot(refOr(), (snap) => {
+            const caja = document.getElementById('or-hist-' + id);
+            if (!caja) return;
+            const h = (snap.exists() && snap.data().historial) || [];
+            const ult = h.slice(-6).reverse();
+            if (!ult.length) { caja.innerHTML = '<div class="texto-tenue or-hist-vacio">Todavía no hay tiradas. ¡Estrenen el oráculo!</div>'; return; }
+            caja.innerHTML = ult.map((t) => `<div class="or-hist-item ${t.quien === yo() ? 'mio' : ''}">
+                <span class="or-hist-ico">${ICONOS[t.tipo] || '✨'}</span>
+                <div><b>${esc(nombre(t.quien))}</b> · ${esc(NOMBRES[t.tipo] || t.tipo)} <span class="texto-tenue">${hace(t.ts)}</span>
+                ${t.pregunta ? `<div class="or-hist-preg">“${esc(t.pregunta)}”</div>` : ''}
+                <div class="or-hist-tit">${esc(t.titulo)}</div><div class="texto-tenue or-hist-txt">${esc(t.texto)}</div></div>
+            </div>`).join('');
+        }, () => {});
+    }
+    function hace(ts) {
+        const m = Math.round((Date.now() - (ts || 0)) / 60000);
+        if (m < 1) return 'recién';
+        if (m < 60) return `hace ${m} min`;
+        const h = Math.round(m / 60);
+        if (h < 24) return `hace ${h} h`;
+        const d = Math.round(h / 24);
+        return `hace ${d} día${d === 1 ? '' : 's'}`;
+    }
+    const bloqueHistorial = (id) => `<details class="panel or-hist" open><summary>📜 Lo que les salió últimamente</summary><div id="or-hist-${id}"><div class="texto-tenue">Cargando…</div></div></details>`;
+    const campoPregunta = (id, ph) => `<input type="text" id="or-preg-${id}" class="input-buscador or-preg" maxlength="140" placeholder="${esc(ph)}" autocomplete="off">`;
+    const otrosOraculos = (id) => `<div class="or-otros">${Object.keys(ICONOS).filter((k) => k !== id).map((k) => `<button class="or-chip" onclick="abrirJuego('${k}')">${ICONOS[k]} ${NOMBRES[k]}</button>`).join('')}</div>`;
+
+    // =====================================================================
+    // TAROT
+    // =====================================================================
+    const ROMANOS = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
+    const estrellaPath = (cx, cy, r1, r2, n) => {
+        let d = '';
+        for (let i = 0; i < n * 2; i++) {
+            const r = i % 2 ? r2 : r1, a = -Math.PI / 2 + i * Math.PI / n;
+            d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1);
+        }
+        return d + 'Z';
+    };
+    const corazonPath = (cx, cy, s) => `M${cx} ${cy + 9 * s} C${cx - 14 * s} ${cy} ${cx - 10 * s} ${cy - 10 * s} ${cx} ${cy - 4 * s} C${cx + 10 * s} ${cy - 10 * s} ${cx + 14 * s} ${cy} ${cx} ${cy + 9 * s}Z`;
+    const rayos = (cx, cy, r1, r2, n, ondas) => {
+        let s = '';
+        for (let i = 0; i < n; i++) {
+            const a = i * 2 * Math.PI / n, c = Math.cos(a), si = Math.sin(a);
+            const x1 = cx + r1 * c, y1 = cy + r1 * si, x2 = cx + r2 * c, y2 = cy + r2 * si;
+            if (ondas && i % 2) {
+                const mx = (x1 + x2) / 2 - 3 * si, my = (y1 + y2) / 2 + 3 * c;
+                s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;
+            } else s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+        }
+        return s;
+    };
+    const infinito = (cx, cy, s) => `<path d="M${cx} ${cy} C${cx - 4 * s} ${cy - 7 * s} ${cx - 12 * s} ${cy - 7 * s} ${cx - 12 * s} ${cy} C${cx - 12 * s} ${cy + 7 * s} ${cx - 4 * s} ${cy + 7 * s} ${cx} ${cy} C${cx + 4 * s} ${cy - 7 * s} ${cx + 12 * s} ${cy - 7 * s} ${cx + 12 * s} ${cy} C${cx + 12 * s} ${cy + 7 * s} ${cx + 4 * s} ${cy + 7 * s} ${cx} ${cy}Z"/>`;
+    const relleno = 'fill="url(#orG-oro)" stroke="none"';
+    // Luna creciente: arco exterior por la izquierda y uno interior más cerrado.
+    const luna = (cx, cy, r) => { const x = (cx + r * 0.5).toFixed(1), y1 = (cy - r * 0.866).toFixed(1), y2 = (cy + r * 0.866).toFixed(1); return `<path ${relleno} d="M${x} ${y1} A${r} ${r} 0 1 0 ${x} ${y2} A${(r * 0.9).toFixed(1)} ${(r * 0.9).toFixed(1)} 0 0 1 ${x} ${y1}Z"/>`; };
+    const rosa = (cx, cy, r) => [0, 1, 2, 3, 4].map((i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return `<circle cx="${(cx + r * 0.75 * Math.cos(a)).toFixed(1)}" cy="${(cy + r * 0.75 * Math.sin(a)).toFixed(1)}" r="${(r * 0.55).toFixed(1)}"/>`; }).join('') + `<circle cx="${cx}" cy="${cy}" r="${(r * 0.35).toFixed(1)}" ${relleno}/>`;
+    const estrellitas = (pts) => pts.map(([x, y, r]) => `<path ${relleno} d="${estrellaPath(x, y, r, r * 0.4, 4)}"/>`).join('');
+
+    const SIMBOLOS = [
+        // 0 El Loco
+        () => `<circle cx="74" cy="42" r="7" ${relleno}/>${rayos(74, 42, 10, 15, 12)}
+            <circle cx="44" cy="64" r="6"/><path d="M44 70 V94 M44 94 L37 112 M44 94 L55 108 M44 77 L60 68 M44 79 L32 88"/>
+            <path d="M60 68 L30 46"/><circle cx="28" cy="45" r="5" ${relleno}/><path d="M12 116 H66 L78 132"/>${rosa(26, 104, 5)}`,
+        // I El Mago
+        () => `${infinito(50, 40, 1)}<path d="M50 54 V86"/><circle cx="50" cy="53" r="2.5" ${relleno}/><circle cx="50" cy="87" r="2.5" ${relleno}/>
+            <rect x="18" y="100" width="64" height="6" rx="1"/><path d="M24 128 V106 M76 128 V106"/>
+            <path d="M24 90 h10 l-2 8 h-6z"/><circle cx="44" cy="94" r="4"/><path d="M54 98 L60 86 M57 92 l4 2"/><path d="M70 98 V86" stroke-width="2.4"/>`,
+        // II La Sacerdotisa
+        () => `<rect x="18" y="46" width="11" height="76"/><rect x="71" y="46" width="11" height="76"/><path d="M15 46 H32 M68 46 H85 M15 122 H32 M68 122 H85"/>
+            <text x="23.5" y="90" class="or-letra">B</text><text x="76.5" y="90" class="or-letra">J</text>
+            ${luna(50, 62, 13)}<rect x="40" y="94" width="20" height="16" rx="2"/><path d="M44 100 H56 M44 104 H54"/>`,
+        // III La Emperatriz
+        () => `<circle cx="50" cy="70" r="14"/><path d="M50 84 V112 M38 100 H62"/>
+            ${estrellitas(Array.from({ length: 9 }, (_, i) => { const a = Math.PI + (i + 1) * Math.PI / 10; return [50 + 30 * Math.cos(a), 70 + 30 * Math.sin(a), 3.2]; }))}
+            <path d="M22 128 Q26 116 24 108 M30 128 Q33 118 32 110 M78 128 Q74 116 76 108 M70 128 Q67 118 68 110"/>`,
+        // IV El Emperador
+        () => `<path ${relleno} d="M33 64 L37 48 L44 58 L50 42 L56 58 L63 48 L67 64Z"/><rect x="30" y="70" width="40" height="46" rx="2"/>
+            <path d="M30 76 C20 74 20 88 28 86 M70 76 C80 74 80 88 72 86"/><circle cx="50" cy="92" r="8"/><path d="M50 84 V78 M46 81 H54"/><path d="M26 124 H74"/>`,
+        // V El Hierofante
+        () => `<path d="M50 38 V118 M38 52 H62 M41 62 H59 M44 72 H56" stroke-width="2.2"/>
+            <circle cx="30" cy="124" r="5"/><path d="M34 120 L58 98 M52 104 l4 4 M56 100 l3 3"/><circle cx="70" cy="124" r="5"/><path d="M66 120 L42 98 M48 104 l-4 4 M44 100 l-3 3"/>`,
+        // VI Los Enamorados
+        () => `<circle cx="50" cy="40" r="7" ${relleno}/>${rayos(50, 40, 10, 15, 14)}
+            <path d="${corazonPath(42, 86, 1.5)}"/><path d="${corazonPath(58, 86, 1.5)}" fill="url(#orG-oro)" fill-opacity=".35"/>
+            <path d="M24 124 Q50 110 76 124"/>`,
+        // VII El Carro
+        () => `${estrellitas([[30, 40, 3], [42, 36, 3], [58, 36, 3], [70, 40, 3]])}<path d="M24 46 Q50 34 76 46 M28 46 V64 M72 46 V64"/>
+            <rect x="26" y="64" width="48" height="32" rx="2"/><path ${relleno} d="${estrellaPath(50, 80, 9, 4, 8)}"/>
+            <circle cx="32" cy="108" r="10"/><circle cx="68" cy="108" r="10"/>${rayos(32, 108, 0, 10, 8)}${rayos(68, 108, 0, 10, 8)}`,
+        // VIII La Fuerza
+        () => `${infinito(50, 40, 1)}<circle cx="50" cy="88" r="14"/>${rayos(50, 88, 16, 26, 20, true)}
+            <circle cx="45" cy="85" r="1.6" ${relleno}/><circle cx="55" cy="85" r="1.6" ${relleno}/><path d="M46 93 Q50 97 54 93"/>`,
+        // IX El Ermitaño
+        () => `<path d="M30 40 L24 130" stroke-width="2.2"/><path d="M62 50 V60"/><path d="M54 60 H70 L68 86 H56Z"/>
+            <path ${relleno} filter="url(#or-brillo-fuerte)" d="${estrellaPath(62, 73, 7, 3, 6)}"/>
+            <g stroke-dasharray="2 3" opacity=".7">${rayos(62, 73, 16, 28, 10)}</g><path d="M40 128 Q60 118 84 128"/>`,
+        // X La Rueda de la Fortuna
+        () => `<circle cx="50" cy="80" r="32"/><circle cx="50" cy="80" r="22"/><circle cx="50" cy="80" r="5" ${relleno}/>${rayos(50, 80, 5, 32, 8)}
+            <text x="50" y="54" class="or-letra">T</text><text x="78" y="83" class="or-letra">A</text><text x="50" y="112" class="or-letra">R</text><text x="22" y="83" class="or-letra">O</text>`,
+        // XI La Justicia
+        () => `<path d="M50 36 V122" stroke-width="2.2"/><path d="M42 112 H58"/><path ${relleno} d="M47 36 L50 30 L53 36Z"/>
+            <path d="M22 56 H78"/><path d="M22 56 L14 80 M22 56 L30 80 M78 56 L70 80 M78 56 L86 80"/>
+            <path d="M12 80 Q22 92 32 80Z M68 80 Q78 92 88 80Z" fill="url(#orG-oro)" fill-opacity=".35"/>`,
+        // XII El Colgado
+        () => `<path d="M16 36 H84 M24 36 V130 M76 36 V130" stroke-width="2.2"/><path d="M50 36 V48"/>
+            <path d="M50 48 V78 M50 60 L62 68 L50 72"/><path d="M50 78 L50 102 M50 84 L40 96 L50 100 M50 84 L60 96 L50 100"/>
+            <circle cx="50" cy="110" r="6"/><circle cx="50" cy="110" r="11" stroke-dasharray="2 2.5" filter="url(#or-brillo)"/>`,
+        // XIII La Muerte (transformación)
+        () => `${rosa(50, 64, 14)}<path d="M50 78 V100 M50 90 Q58 86 62 80"/>
+            <rect x="14" y="96" width="12" height="28"/><rect x="74" y="96" width="12" height="28"/>
+            <path ${relleno} d="M36 124 A14 14 0 0 1 64 124Z"/><g opacity=".85">${rayos(50, 124, 17, 24, 12)}</g><path d="M10 126 H90"/>`,
+        // XIV La Templanza
+        () => `<path d="M24 56 h16 l-3 14 h-10z"/><path d="M60 92 h16 l-3 14 h-10z"/>
+            <path d="M38 60 C56 56 62 72 66 92" stroke-dasharray="3 2.5" filter="url(#or-brillo)"/>
+            <path d="M42 120 L50 106 L58 120Z"/><rect x="38" y="102" width="24" height="22"/>${estrellitas([[74, 44, 4]])}`,
+        // XV El Diablo
+        () => `<circle cx="50" cy="62" r="22"/><path d="${(() => { let d = ''; for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + i * 4 * Math.PI / 5; d += (i ? 'L' : 'M') + (50 + 21 * Math.cos(a)).toFixed(1) + ' ' + (62 + 21 * Math.sin(a)).toFixed(1); } return d + 'Z'; })()}"/>
+            ${[0, 1, 2, 3].map((i) => `<ellipse cx="34" cy="${92 + i * 9}" rx="3.2" ry="5"/><ellipse cx="66" cy="${92 + i * 9}" rx="3.2" ry="5"/>`).join('')}`,
+        // XVI La Torre
+        () => `<path d="M38 128 L41 64 H59 L62 128Z"/><path d="M40 64 V58 H44 V62 H48 V58 H52 V62 H56 V58 H60 V64"/>
+            <rect x="46" y="80" width="8" height="10" rx="4"/><rect x="46" y="100" width="8" height="10" rx="4"/>
+            <path ${relleno} filter="url(#or-brillo-fuerte)" d="M84 26 L62 48 L70 50 L50 70 L66 46 L58 44 Z"/>
+            <path ${relleno} transform="rotate(-25 30 44)" d="M22 48 L24 38 L28 44 L30 36 L32 44 L36 38 L38 48Z"/>
+            <path d="M24 82 l-4 6 M76 90 l5 5 M20 104 l-3 4 M80 110 l4 3" stroke-dasharray="1.5 2"/>`,
+        // XVII La Estrella
+        () => `<path ${relleno} filter="url(#or-brillo-fuerte)" d="${estrellaPath(50, 62, 22, 8, 8)}"/>
+            ${estrellitas([[20, 40, 4], [80, 40, 4], [16, 70, 3.5], [84, 70, 3.5], [26, 92, 3.5], [74, 92, 3.5], [50, 32, 3]])}
+            <path d="M12 112 Q22 106 32 112 T52 112 T72 112 T92 112 M12 122 Q22 116 32 122 T52 122 T72 122 T92 122"/>`,
+        // XVIII La Luna
+        () => `<circle cx="50" cy="54" r="18"/>${luna(50, 54, 15)}<g opacity=".8">${rayos(50, 54, 21, 27, 16)}</g>
+            <path d="M44 80 v4 M56 82 v4 M50 86 v4" stroke-dasharray="1.6 1.6"/>
+            <rect x="12" y="92" width="12" height="32"/><rect x="76" y="92" width="12" height="32"/>
+            <path d="M50 130 Q38 118 50 108 Q60 100 50 92"/><path d="M10 130 H90"/>`,
+        // XIX El Sol
+        () => `<circle cx="50" cy="66" r="18" ${relleno} filter="url(#or-brillo-fuerte)"/>${rayos(50, 66, 22, 36, 16, true)}
+            <circle cx="45" cy="63" r="1.8" fill="#3a2466" stroke="none"/><circle cx="55" cy="63" r="1.8" fill="#3a2466" stroke="none"/><path d="M44 71 Q50 76 56 71" stroke="#3a2466"/>
+            ${[22, 36, 64, 78].map((x) => `<path d="M${x} 130 V116"/><circle cx="${x}" cy="112" r="4" ${relleno}/>`).join('')}`,
+        // XX El Juicio
+        () => `<g opacity=".75">${rayos(30, 36, 6, 18, 10)}</g><path d="M30 40 L68 66 L64 72 L28 46Z"/><path d="M68 66 L76 62 L74 78 L64 72"/>
+            <path d="M44 52 V68 H58 V54" fill="url(#orG-oro)" fill-opacity=".3"/><path d="M51 56 V66 M47 60 H55"/>
+            ${[28, 50, 72].map((x) => `<circle cx="${x}" cy="100" r="5"/><path d="M${x} 105 V118 M${x - 7} 104 L${x} 110 L${x + 7} 104"/>`).join('')}
+            <path d="M16 118 H84 V128 H16Z"/>`,
+        // XXI El Mundo
+        () => `<ellipse cx="50" cy="80" rx="22" ry="34"/><ellipse cx="50" cy="80" rx="25" ry="37" stroke-dasharray="3 3"/>
+            <path ${relleno} filter="url(#or-brillo)" d="${estrellaPath(50, 80, 14, 6, 5)}"/>
+            ${[[16, 38], [84, 38], [16, 122], [84, 122]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join('')}
+            ${estrellitas([[16, 38, 3], [84, 38, 3], [16, 122, 3], [84, 122, 3]])}`,
+    ];
+
+    // Paleta de cada arcano: [cielo arriba, cielo abajo, suelo, tipo de suelo]
+    const PALETAS = [
+        ['#2d4f8c', '#e0875a', '#3a2440', 'colinas'], ['#3d1a66', '#b0457a', '#2a1238', 'piso'], ['#0c1a48', '#2e5594', '#0a1230', 'agua'],
+        ['#173f30', '#7aa84e', '#1d3a1a', 'colinas'], ['#4e1414', '#b84a2e', '#2a0c0c', 'piso'], ['#2e2258', '#8a6440', '#21183a', 'piso'],
+        ['#4e2268', '#e07a8a', '#3a1a3a', 'colinas'], ['#173468', '#4f86bc', '#132242', 'piso'], ['#6a2e12', '#d8903a', '#3a1a0a', 'colinas'],
+        ['#070c26', '#283062', '#0a0c1e', 'colinas'], ['#2a1a5e', '#7e4cb0', '#1c1040', 'nada'], ['#3a1630', '#94404e', '#24101e', 'piso'],
+        ['#12384a', '#3c8484', '#0c2430', 'colinas'], ['#100c16', '#54405e', '#0a080e', 'colinas'], ['#264a72', '#8fb8d4', '#1a3450', 'agua'],
+        ['#260808', '#841c1c', '#140404', 'piso'], ['#0b0b1c', '#46305a', '#08080e', 'colinas'], ['#081848', '#3a5cac', '#061030', 'agua'],
+        ['#060f2a', '#1e3060', '#040a1a', 'agua'], ['#7a2a0c', '#e08a2a', '#4a1a06', 'colinas'], ['#2e3c72', '#a08ac8', '#1e2448', 'colinas'],
+        ['#14345a', '#6a3c84', '#0e2038', 'nada'],
+    ];
+    const ARCO = 'M12 136 V54 A38 38 0 0 1 88 54 V136Z';
+    const SUELOS = {
+        colinas: '<path d="M10 140 V114 Q24 100 40 110 Q56 120 70 106 Q80 98 90 104 V140Z"/>',
+        agua: '<path d="M10 140 V116 Q20 111 30 116 T50 116 T70 116 T90 114 V140Z"/><path d="M10 140 V124 Q22 120 34 124 T58 124 T90 122 V140Z" opacity=".6"/>',
+        piso: '<path d="M10 140 V118 H90 V140Z"/><path d="M10 118 H90" stroke="#e0b453" stroke-opacity=".35" stroke-width=".5" fill="none"/>',
+        nada: '',
+    };
+    function azarFijo(semilla) { let x = semilla * 7919 % 233280; return () => (x = (x * 9301 + 49297) % 233280) / 233280; }
+    const esquinas = (color) => [[9, 9, 1, 1], [91, 9, -1, 1], [9, 151, 1, -1], [91, 151, -1, -1]].map(([x, y, sx, sy]) =>
+        `<path d="M${x} ${y + 9 * sy} V${y} H${x + 9 * sx}" fill="none" stroke="${color}" stroke-width=".8"/><path fill="${color}" d="M${x + 3 * sx} ${y + 1.2 * sy} l${1.8 * sx} ${1.8 * sy} l${-1.8 * sx} ${1.8 * sy} l${-1.8 * sx} ${-1.8 * sy}Z"/>`).join('');
+
+    function svgCarta(n) {
+        const [c1, c2, suelo, tipo] = PALETAS[n];
+        const id = 'orC' + n;
+        const r = azarFijo(n + 3);
+        const estrellas = Array.from({ length: 16 }, () => `<circle cx="${(14 + r() * 72).toFixed(1)}" cy="${(20 + r() * 70).toFixed(1)}" r="${(0.25 + r() * 0.75).toFixed(2)}"/>`).join('');
+        const nom = D.tarot[n][0].toUpperCase();
+        const largo = nom.length > 11 ? ` textLength="${Math.min(66, nom.length * 4.2).toFixed(0)}" lengthAdjust="spacingAndGlyphs"` : '';
+        const numLargo = ROMANOS[n].length > 3 ? ` textLength="12.5" lengthAdjust="spacingAndGlyphs"` : '';
+        const sim = SIMBOLOS[n]();
+        return `<svg viewBox="0 0 100 160" class="or-svg-carta" role="img" aria-label="${esc(D.tarot[n][0])}">
+            <defs>
+                <linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+                <clipPath id="${id}a"><path d="${ARCO}"/></clipPath>
+            </defs>
+            <rect x="1" y="1" width="98" height="158" rx="7" fill="#140b26" stroke="url(#orG-oro)" stroke-width="2.2"/>
+            <rect x="4.5" y="4.5" width="91" height="151" rx="5" fill="none" stroke="#e0b453" stroke-opacity=".55" stroke-width=".6"/>
+            ${esquinas('#e0b453')}
+            <g clip-path="url(#${id}a)">
+                <rect x="10" y="10" width="80" height="130" fill="url(#${id}c)"/>
+                <circle cx="50" cy="70" r="34" fill="#fff4cf" opacity=".10"/><circle cx="50" cy="70" r="22" fill="#fff4cf" opacity=".08"/>
+                <g fill="#fff8e0" opacity=".85">${estrellas}</g>
+                <g fill="${suelo}" opacity=".9">${SUELOS[tipo]}</g>
+                <rect x="10" y="10" width="80" height="130" fill="url(#orG-vineta)"/>
+            </g>
+            <path d="${ARCO}" fill="none" stroke="url(#orG-oro)" stroke-width="1.6"/>
+            <path d="M15.5 136 V54 A34.5 34.5 0 0 1 84.5 54 V136" fill="none" stroke="#f3d68b" stroke-opacity=".35" stroke-width=".5"/>
+            <g fill="none" stroke="#1a0a2a" stroke-opacity=".55" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(.8 1.2)">${sim}</g>
+            <g class="or-simbolo" fill="none" stroke="url(#orG-oro)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" filter="url(#or-brillo)">${sim}</g>
+            <circle cx="50" cy="16" r="9.5" fill="#140b26" stroke="url(#orG-oro)" stroke-width="1.4"/>
+            <circle cx="50" cy="16" r="7.4" fill="none" stroke="#e0b453" stroke-opacity=".5" stroke-width=".5"/>
+            <text x="50" y="18.6" class="or-num"${numLargo}>${ROMANOS[n]}</text>
+            <path d="M9 139 H91 L87 146 L91 153 H9 L13 146Z" fill="url(#orG-oro)" stroke="#7a5418" stroke-width=".5"/>
+            <path d="M13 141.5 H87 M13 150.5 H87" stroke="#7a5418" stroke-opacity=".5" stroke-width=".4"/>
+            <text x="50" y="148.6" class="or-nom"${largo}>${nom}</text>
+        </svg>`;
+    }
+    function svgDorso() {
+        return `<svg viewBox="0 0 100 160" class="or-svg-carta" aria-hidden="true">
+            <rect x="1" y="1" width="98" height="158" rx="7" fill="url(#orG-dorso)" stroke="url(#orG-oro)" stroke-width="2.2"/>
+            <rect x="4.5" y="4.5" width="91" height="151" rx="5" fill="none" stroke="#e0b453" stroke-opacity=".6" stroke-width=".6"/>
+            <rect x="8" y="8" width="84" height="144" rx="4" fill="none" stroke="#e0b453" stroke-opacity=".7" stroke-width="1" stroke-dasharray=".1 2.6" stroke-linecap="round"/>
+            ${esquinas('#e0b453')}
+            <g stroke="#e0b453" stroke-opacity=".13" stroke-width=".5">${Array.from({ length: 9 }, (_, i) => `<path d="M${6 + i * 11} 10 L${6 + i * 11 - 44} 150 M${6 + i * 11} 10 L${6 + i * 11 + 44} 150"/>`).join('')}</g>
+            <circle cx="50" cy="80" r="36" fill="#1a0d2b" fill-opacity=".7" stroke="url(#orG-oro)" stroke-width=".6"/>
+            <g fill="none" stroke="url(#orG-oro)" stroke-width=".8">${rayos(50, 80, 26, 35, 24)}</g>
+            <circle cx="50" cy="80" r="25" fill="none" stroke="url(#orG-oro)" stroke-width="1.2"/>
+            <path fill="url(#orG-oro)" opacity=".9" d="${estrellaPath(50, 80, 22, 10, 12)}"/>
+            <circle cx="50" cy="80" r="11" fill="#1a0d2b" stroke="url(#orG-oro)" stroke-width="1"/>
+            ${luna(50, 80, 7)}
+            <g fill="url(#orG-oro)">${[[50, 30], [50, 130], [20, 80], [80, 80]].map(([x, y]) => `<path d="${estrellaPath(x, y, 5, 1.8, 4)}"/>`).join('')}</g>
+            <g fill="#fff4cf" opacity=".7">${[[30, 40], [70, 40], [30, 120], [70, 120], [22, 56], [78, 104]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".8"/>`).join('')}</g>
+        </svg>`;
+    }
+
+    // Carta en grande (al tocarla una vez revelada).
+    function verCarta(k) {
+        if (!T || T.fase !== 'listo') return;
+        const { n, inv } = T.mazo[T.elegidas[k]];
+        const [nom, der, rev, amor] = D.tarot[n];
+        vib(10); sonar('cartaFlip');
+        const capa = document.createElement('div');
+        capa.className = 'or-zoom';
+        capa.onclick = () => { capa.classList.add('saliendo'); setTimeout(() => capa.remove(), 250); };
+        capa.innerHTML = `<div class="or-zoom-carta ${inv ? 'invertida' : ''}">${svgCarta(n)}</div>
+            <div class="or-zoom-txt"><div class="or-lectura-nom">${ROMANOS[n]} · ${esc(nom)} ${inv ? '<span class="or-inv">invertida</span>' : ''}</div>
+            <div>${esc(inv ? rev : der)}</div><div class="or-amor">💞 ${esc(amor)}</div><div class="texto-tenue or-ayuda">Tocá para cerrar</div></div>`;
+        document.body.appendChild(capa);
+    }
+
+    const TIRADAS_TAROT = {
+        una: { nombre: '1 carta', desc: 'Un mensaje para hoy', pos: () => ['Tu mensaje'] },
+        tres: { nombre: 'Pasado · Presente · Futuro', desc: 'Tres cartas en línea', pos: () => ['Pasado', 'Presente', 'Futuro'] },
+        pareja: { nombre: 'De a dos', desc: 'Vos, el otro y lo que los une', pos: () => [nombre(yo()) || 'Vos', nombre(elOtro()) || 'El otro', 'Lo que los une'] },
+    };
+    let T = null;
+    function iniciarTarot() {
+        asegurarRecursos();
+        T = { tirada: T?.tirada || 'tres', elegidas: [], mazo: [], fase: 'elegir' };
+        renderTarot();
+        escucharHistorial('tarot');
+    }
+    function renderTarot() {
+        const c = cont('tarot');
+        const t = TIRADAS_TAROT[T.tirada];
+        T.mazo = mezclar([...Array(22).keys()]).map((n) => ({ n, inv: Math.random() < 0.3 }));
+        T.elegidas = []; T.fase = 'elegir';
+        const n = t.pos().length;
+        c.innerHTML = `<div class="or-escena or-escena-tarot">
+                <div class="or-titulo">Tarot de los Arcanos</div>
+                <div class="or-sub">Pensá en tu pregunta, respirá hondo y elegí ${n === 1 ? 'una carta' : `${n} cartas`} del abanico</div>
+                ${campoPregunta('tarot', 'Tu pregunta (opcional)')}
+                <div class="or-tabs">${Object.entries(TIRADAS_TAROT).map(([k, v]) => `<button class="or-tab ${k === T.tirada ? 'activa' : ''}" onclick="oraculos.tiradaTarot('${k}')">${v.nombre}</button>`).join('')}</div>
+                <div class="or-abanico" id="or-abanico">${T.mazo.map((_, i) => {
+                    const ang = -38 + i * (76 / 21);
+                    return `<button class="or-abanico-carta" style="--a:${ang}deg; --d:${i * 22}ms" onclick="oraculos.elegirTarot(${i})" aria-label="Carta ${i + 1}">${svgDorso()}</button>`;
+                }).join('')}</div>
+                <div class="or-contador" id="or-contador-tarot">0 / ${n}</div>
+                <div class="or-mesa or-mesa-${n}" id="or-mesa-tarot">${t.pos().map((p, i) => `<div class="or-slot"><div class="or-slot-hueco" id="or-slot-${i}"></div><div class="or-slot-pos">${esc(p)}</div></div>`).join('')}</div>
+            </div>
+            <div id="or-lectura-tarot"></div>
+            ${bloqueHistorial('tarot')}${otrosOraculos('tarot')}`;
+    }
+    function tiradaTarot(k) { vib(10); sonar('seleccionar'); T.tirada = k; renderTarot(); escucharHistorial('tarot'); }
+    async function elegirTarot(i) {
+        const t = TIRADAS_TAROT[T.tirada], pos = t.pos();
+        if (T.fase !== 'elegir' || T.elegidas.includes(i) || T.elegidas.length >= pos.length) return;
+        vib(12); sonar('cartaFlip');
+        T.elegidas.push(i);
+        const btn = document.querySelectorAll('#or-abanico .or-abanico-carta')[i];
+        if (btn) btn.classList.add('tomada');
+        const k = T.elegidas.length - 1;
+        const { n, inv } = T.mazo[i];
+        const slot = document.getElementById('or-slot-' + k);
+        if (slot) slot.outerHTML = `<div class="or-carta llegando" id="or-carta-${k}" onclick="oraculos.verCarta(${k})"><div class="or-carta-int"><div class="or-cara or-cara-dorso">${svgDorso()}</div><div class="or-cara or-cara-frente ${inv ? 'invertida' : ''}">${svgCarta(n)}</div></div></div>`;
+        const cnt = document.getElementById('or-contador-tarot');
+        if (cnt) cnt.textContent = `${T.elegidas.length} / ${pos.length}`;
+        if (T.elegidas.length < pos.length) return;
+        T.fase = 'revelando';
+        document.getElementById('or-abanico')?.classList.add('cerrado');
+        await espera(650);
+        for (let j = 0; j < pos.length; j++) {
+            document.getElementById('or-carta-' + j)?.classList.add('volteada');
+            sonar('revelar'); vib(15);
+            await espera(700);
+        }
+        mostrarLecturaTarot();
+    }
+    function mostrarLecturaTarot() {
+        const pos = TIRADAS_TAROT[T.tirada].pos();
+        const cartas = T.elegidas.map((i) => T.mazo[i]);
+        const caja = document.getElementById('or-lectura-tarot');
+        if (!caja) return;
+        caja.innerHTML = `<div class="panel or-lectura">${cartas.map(({ n, inv }, k) => {
+            const [nom, der, rev, amor] = D.tarot[n];
+            return `<div class="or-lectura-item" style="--d:${k * 140}ms">
+                <div class="or-lectura-pos">${esc(pos[k])}</div>
+                <div class="or-lectura-nom">${ROMANOS[n]} · ${esc(nom)} ${inv ? '<span class="or-inv">invertida</span>' : ''}</div>
+                <div>${esc(inv ? rev : der)}</div>
+                <div class="or-amor">💞 ${esc(amor)}</div>
+            </div>`;
+        }).join('')}
+            <div class="texto-tenue or-ayuda">Tocá una carta para verla en grande</div><button class="btn-principal" onclick="oraculos.tiradaTarot('${T.tirada}')">🔮 Volver a tirar</button></div>`;
+        caja.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        T.fase = 'listo';
+        const titulo = cartas.map(({ n, inv }) => D.tarot[n][0] + (inv ? ' (inv.)' : '')).join(' · ');
+        const texto = cartas.map(({ n, inv }, k) => `${pos[k]}: ${inv ? D.tarot[n][2] : D.tarot[n][1]}`).join(' ');
+        guardarTirada('tarot', titulo, texto, pregunta('tarot'));
+    }
+
+    // =====================================================================
+    // I CHING
+    // =====================================================================
+    let I = null;
+    function iniciarIChing() {
+        asegurarRecursos();
+        I = { lineas: [], tirando: false };
+        const c = cont('iching');
+        c.innerHTML = `<div class="or-escena or-escena-iching">
+                <div class="or-titulo">I Ching</div>
+                <div class="or-sub">El Libro de los Cambios. Tirá las tres monedas seis veces. Cada tirada arma una línea, de abajo hacia arriba.</div>
+                ${campoPregunta('iching', 'Tu consulta (opcional)')}
+                <div class="or-iching-mesa">
+                    <div class="or-monedas" id="or-monedas">${[0, 1, 2].map((i) => moneda(i)).join('')}</div>
+                    <div class="or-hexa-armado" id="or-hexa-armado">${[5, 4, 3, 2, 1, 0].map((i) => `<div class="or-linea-slot" id="or-lin-${i}"><span class="or-lin-num">${i + 1}</span></div>`).join('')}</div>
+                </div>
+                <button class="btn-principal or-btn-tirar" id="or-btn-iching" onclick="oraculos.tirarMonedas()">🪙 Tirar las monedas (línea 1 de 6)</button>
+                <div class="texto-tenue or-ayuda">Cara (☰) vale 3 · Cruz (☷) vale 2 · 6 y 9 son líneas que cambian</div>
+            </div>
+            <div id="or-lectura-iching"></div>
+            ${bloqueHistorial('iching')}${otrosOraculos('iching')}`;
+        escucharHistorial('iching');
+    }
+    function moneda(i) {
+        const marcas = (cara) => cara
+            ? `<g fill="#5b3a0c" font-size="11" font-family="serif" text-anchor="middle"><text x="40" y="20">通</text><text x="40" y="69">寶</text><text x="16" y="44">乾</text><text x="64" y="44">元</text></g>`
+            : `<g fill="none" stroke="#2c2010" stroke-width="1.6"><path d="M12 40 Q19 33 26 40 T40 40"/><path d="M40 40 Q47 33 54 40 T68 40"/></g>`;
+        const cara = (lado) => `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="38" fill="url(#${lado ? 'orG-moneda' : 'orG-moneda-b'})" stroke="#6b4a12" stroke-width="1.5"/>
+            <circle cx="40" cy="40" r="31" fill="none" stroke="#6b4a12" stroke-opacity=".5"/><rect x="31" y="31" width="18" height="18" fill="#140c26" stroke="#6b4a12" stroke-width="1.5"/>${marcas(lado)}</svg>`;
+        return `<div class="or-moneda" id="or-moneda-${i}"><div class="or-moneda-int"><div class="or-moneda-cara">${cara(true)}</div><div class="or-moneda-cruz">${cara(false)}</div></div></div>`;
+    }
+    async function tirarMonedas() {
+        if (!I || I.tirando || I.lineas.length >= 6) return;
+        I.tirando = true; vib([8, 30, 8]); sonar('dado');
+        const btn = document.getElementById('or-btn-iching');
+        if (btn) btn.disabled = true;
+        const caras = [0, 1, 2].map(() => Math.random() < 0.5);
+        caras.forEach((cara, i) => {
+            const m = document.getElementById('or-moneda-' + i);
+            if (!m) return;
+            const int = m.querySelector('.or-moneda-int');
+            int.style.transition = 'none';
+            int.style.transform = 'rotateY(0deg)';
+            void int.offsetWidth;
+            m.classList.remove('saltando'); void m.offsetWidth; m.classList.add('saltando');
+            int.style.transition = `transform ${1.1 + i * 0.15}s cubic-bezier(.2,.7,.25,1)`;
+            int.style.transform = `rotateY(${(4 + i) * 360 + (cara ? 0 : 180)}deg)`;
+        });
+        await espera(1500);
+        sonar('golpe');
+        const valor = caras.reduce((s, c) => s + (c ? 3 : 2), 0); // 6,7,8,9
+        I.lineas.push(valor);
+        const idx = I.lineas.length - 1;
+        const slot = document.getElementById('or-lin-' + idx);
+        if (slot) slot.innerHTML = `<span class="or-lin-num">${idx + 1}</span>${svgLinea(valor)}<span class="or-lin-val">${valor}${valor === 6 ? ' ✕' : valor === 9 ? ' ○' : ''}</span>`;
+        slot?.classList.add('puesta');
+        I.tirando = false;
+        if (I.lineas.length < 6) {
+            if (btn) { btn.disabled = false; btn.textContent = `🪙 Tirar las monedas (línea ${I.lineas.length + 1} de 6)`; }
+            return;
+        }
+        if (btn) btn.style.display = 'none';
+        await espera(500);
+        mostrarLecturaIChing();
+    }
+    function svgLinea(v, ancho) {
+        const yang = v === 7 || v === 9, mut = v === 6 || v === 9;
+        const w = ancho || 120;
+        const barra = yang ? `<rect x="0" y="2" width="${w}" height="10" rx="2"/>` : `<rect x="0" y="2" width="${w * 0.42}" height="10" rx="2"/><rect x="${w * 0.58}" y="2" width="${w * 0.42}" height="10" rx="2"/>`;
+        return `<svg class="or-linea ${mut ? 'mutante' : ''}" viewBox="0 0 ${w} 14" preserveAspectRatio="none"><g fill="url(#orG-oro)" filter="url(#or-brillo)">${barra}</g></svg>`;
+    }
+    function hexDeLineas(bits) {
+        const ord = D.ordenTrigramas;
+        const tri = (b) => ord.find((k) => D.trigramas[k][2].join('') === b.join(''));
+        const abajo = tri(bits.slice(0, 3)), arriba = tri(bits.slice(3, 6));
+        return { num: D.tablaHexagramas[ord.indexOf(abajo)][ord.indexOf(arriba)], abajo, arriba };
+    }
+    function svgHexagrama(bits, mutantes) {
+        return `<div class="or-hexa-grande">${[5, 4, 3, 2, 1, 0].map((i) => svgLinea(bits[i] ? (mutantes?.[i] ? 9 : 7) : (mutantes?.[i] ? 6 : 8), 100)).join('')}</div>`;
+    }
+    function mostrarLecturaIChing() {
+        const bits = I.lineas.map((v) => (v === 7 || v === 9 ? 1 : 0));
+        const mut = I.lineas.map((v) => v === 6 || v === 9);
+        const h = hexDeLineas(bits);
+        const [nom, msj] = D.hexagramas[h.num - 1];
+        const tri = (k) => `${D.trigramas[k][1]} ${D.trigramas[k][0]}`;
+        let html = `<div class="panel or-lectura or-lectura-iching">
+            <div class="or-hexa-par">
+                <div class="or-hexa-col">${svgHexagrama(bits, mut)}<div class="or-hexa-num">${h.num}</div></div>
+                <div><div class="or-lectura-nom">${esc(nom)}</div><div class="texto-tenue">Arriba ${tri(h.arriba)} · abajo ${tri(h.abajo)}</div>
+                <div class="or-dictamen">${esc(msj)}</div></div>
+            </div>`;
+        let titulo = `${h.num} · ${nom}`, texto = msj;
+        if (mut.some(Boolean)) {
+            const bits2 = bits.map((b, i) => (mut[i] ? 1 - b : b));
+            const h2 = hexDeLineas(bits2);
+            const [nom2, msj2] = D.hexagramas[h2.num - 1];
+            const cuales = mut.map((m, i) => (m ? i + 1 : null)).filter(Boolean);
+            html += `<div class="or-mutacion"><div class="texto-tenue">Línea${cuales.length > 1 ? 's' : ''} que cambia${cuales.length > 1 ? 'n' : ''}: ${cuales.join(', ')} → la situación se transforma en</div>
+                <div class="or-hexa-par">
+                    <div class="or-hexa-col">${svgHexagrama(bits2)}<div class="or-hexa-num">${h2.num}</div></div>
+                    <div><div class="or-lectura-nom">${esc(nom2)}</div><div class="texto-tenue">Arriba ${tri(h2.arriba)} · abajo ${tri(h2.abajo)}</div><div class="or-dictamen">${esc(msj2)}</div></div>
+                </div></div>`;
+            titulo += ` → ${h2.num} · ${nom2}`; texto += ' Se transforma: ' + msj2;
+        } else {
+            html += `<div class="texto-tenue or-ayuda">Sin líneas que cambian: la situación es estable.</div>`;
+        }
+        html += `<button class="btn-principal" onclick="oraculos.iniciar('iching')">☯️ Nueva consulta</button></div>`;
+        const caja = document.getElementById('or-lectura-iching');
+        caja.innerHTML = html;
+        caja.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        sonar('revelar');
+        guardarTirada('iching', titulo, texto, pregunta('iching'));
+    }
+
+    // =====================================================================
+    // GALLETA DE LA FORTUNA
+    // =====================================================================
+    let G = null;
+    const svgMitadGalleta = (lado) => `<svg viewBox="0 0 100 90" class="or-galleta-mitad ${lado}">
+        <defs><clipPath id="or-clip-${lado}"><rect x="${lado === 'izq' ? 0 : 50}" y="0" width="50" height="90"/></clipPath></defs>
+        <g clip-path="url(#or-clip-${lado})">
+            <path d="M6 58 C4 22 34 6 50 30 C66 6 96 22 94 58 C80 48 62 52 50 74 C38 52 20 48 6 58Z" fill="url(#orG-galleta)" stroke="#a8641f" stroke-width="1.4"/>
+            <path d="M14 52 C18 34 36 24 48 40 M86 52 C82 34 64 24 52 40" fill="none" stroke="#fff3cf" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+            <path d="M50 30 C46 48 46 60 50 74" fill="none" stroke="#a8641f" stroke-width="1.2"/>
+            ${[[30, 44], [40, 56], [24, 54], [70, 44], [60, 56], [76, 54], [36, 34], [64, 34]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9" fill="#a8641f" opacity=".5"/>`).join('')}
+        </g></svg>`;
+    function iniciarGalleta() {
+        asegurarRecursos();
+        G = { abierta: false };
+        const c = cont('galleta');
+        c.innerHTML = `<div class="or-escena or-escena-galleta">
+                <div class="or-titulo">Galleta de la Fortuna</div>
+                <div class="or-sub">Tocá la galleta para partirla</div>
+                <div class="or-galleta" id="or-galleta" onclick="oraculos.partirGalleta()" role="button" aria-label="Partir la galleta">
+                    <div class="or-galleta-sombra"></div>
+                    ${svgMitadGalleta('izq')}${svgMitadGalleta('der')}
+                    <div class="or-papelito" id="or-papelito"></div>
+                    <div class="or-migas" id="or-migas"></div>
+                </div>
+                <div id="or-galleta-extra"></div>
+            </div>
+            ${bloqueHistorial('galleta')}${otrosOraculos('galleta')}`;
+        escucharHistorial('galleta');
+    }
+    async function partirGalleta() {
+        if (!G || G.abierta) return;
+        G.abierta = true;
+        const g = document.getElementById('or-galleta');
+        vib([10, 20, 10]); sonar('swoosh');
+        g.classList.add('temblando');
+        await espera(550);
+        sonar('pop'); vib(25);
+        g.classList.remove('temblando'); g.classList.add('abierta');
+        const migas = document.getElementById('or-migas');
+        migas.innerHTML = Array.from({ length: 14 }, (_, i) => `<i style="--x:${azar(160) - 80}px; --y:${-azar(60) - 10}px; --r:${azar(360)}deg; --d:${i * 15}ms"></i>`).join('');
+        const frase = D.galletas[azar(D.galletas.length)];
+        const nums = mezclar([...Array(45).keys()].map((n) => n + 1)).slice(0, 6).sort((a, b) => a - b);
+        const [zh, py, sig] = D.palabrasChino[azar(D.palabrasChino.length)];
+        document.getElementById('or-papelito').innerHTML = `<div class="or-papelito-txt">${esc(frase)}</div>
+            <div class="or-papelito-pie"><span>🍀 ${nums.join(' · ')}</span><span>${zh} <i>${py}</i> = ${sig}</span></div>`;
+        await espera(900);
+        sonar('revelar');
+        document.getElementById('or-galleta-extra').innerHTML = `<button class="btn-principal" onclick="oraculos.iniciar('galleta')">🥠 Abrir otra galleta</button>`;
+        guardarTirada('galleta', frase, `Números de la suerte: ${nums.join(', ')} · ${zh} (${py}) = ${sig}`, '');
+    }
+
+    // =====================================================================
+    // RUNAS
+    // =====================================================================
+    let R = null;
+    function svgRuna(idx) {
+        const trazos = D.runas[idx][1].map((t) => {
+            const pts = []; for (let i = 0; i < t.length; i += 2) pts.push(`${14 + t[i] * 3.6},${16 + t[i + 1] * 3.6}`);
+            return `<polyline points="${pts.join(' ')}"/>`;
+        }).join('');
+        return `<svg viewBox="0 0 64 90" class="or-svg-piedra">
+            <path d="M32 3 C52 4 61 20 60 46 C59 72 50 87 31 87 C12 87 4 72 4 46 C4 20 13 2 32 3Z" fill="url(#orG-piedra)" stroke="#2a2725" stroke-width="1.2"/>
+            <path d="M14 18 C20 10 30 8 38 9" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2.5" stroke-linecap="round"/>
+            <g class="or-runa-surco" fill="none" stroke="#1c1a19" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">${trazos}</g>
+            <g class="or-runa-luz" fill="none" stroke="#9fe7ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#or-brillo-fuerte)">${trazos.replace(/<polyline /g, '<polyline pathLength="1" ')}</g>
+        </svg>`;
+    }
+    function iniciarRunas() {
+        asegurarRecursos();
+        R = { sacando: false };
+        const c = cont('runas');
+        c.innerHTML = `<div class="or-escena or-escena-runas">
+                <div class="or-titulo">Runas Nórdicas</div>
+                <div class="or-sub">Concentrate y sacá piedras de la bolsita</div>
+                ${campoPregunta('runas', '¿Qué querés saber? (opcional)')}
+                <div class="or-bolsa" id="or-bolsa">
+                    <svg viewBox="0 0 120 110"><path d="M30 34 C10 50 8 96 30 104 C50 110 70 110 90 104 C112 96 110 50 90 34Z" fill="#5a3a26" stroke="#2e1d12" stroke-width="2"/>
+                    <path d="M36 34 C30 22 40 14 60 16 C80 14 90 22 84 34" fill="#6e4a31" stroke="#2e1d12" stroke-width="2"/>
+                    <path d="M30 36 Q60 44 90 36" fill="none" stroke="#d9b45a" stroke-width="3"/><circle cx="90" cy="38" r="3" fill="#d9b45a"/><path d="M90 40 q4 10 -2 18" fill="none" stroke="#d9b45a" stroke-width="2"/>
+                    <path d="M40 60 q10 30 0 40 M80 60 q-10 30 0 40" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="2"/>
+                    <text x="60" y="82" text-anchor="middle" fill="#d9b45a" font-size="22" font-family="serif" opacity=".8">ᚱ</text></svg>
+                </div>
+                <div class="btn-fila or-btns-runas">
+                    <button class="btn-principal" onclick="oraculos.sacarRunas(1)">Una runa</button>
+                    <button class="btn-secundario" onclick="oraculos.sacarRunas(3)">Tres Nornas</button>
+                </div>
+                <div class="or-piedras" id="or-piedras"></div>
+            </div>
+            <div id="or-lectura-runas"></div>
+            ${bloqueHistorial('runas')}${otrosOraculos('runas')}`;
+        escucharHistorial('runas');
+    }
+    async function sacarRunas(n) {
+        if (!R || R.sacando) return;
+        R.sacando = true;
+        vib(12); sonar('dado');
+        const bolsa = document.getElementById('or-bolsa');
+        bolsa.classList.remove('sacudiendo'); void bolsa.offsetWidth; bolsa.classList.add('sacudiendo');
+        document.getElementById('or-lectura-runas').innerHTML = '';
+        const elegidas = mezclar([...Array(D.runas.length).keys()]).slice(0, n);
+        const piedras = document.getElementById('or-piedras');
+        piedras.className = 'or-piedras n' + n;
+        piedras.innerHTML = elegidas.map((r, i) => `<div class="or-piedra" id="or-piedra-${i}" style="--d:${i * 260}ms">${svgRuna(r)}${n === 3 ? `<div class="or-slot-pos">${esc(D.nornas[i])}</div>` : ''}</div>`).join('');
+        await espera(700 + n * 260);
+        for (let i = 0; i < n; i++) {
+            document.getElementById('or-piedra-' + i)?.classList.add('encendida');
+            sonar('revelar'); vib(10);
+            await espera(550);
+        }
+        const caja = document.getElementById('or-lectura-runas');
+        caja.innerHTML = `<div class="panel or-lectura">${elegidas.map((r, i) => {
+            const [nom, , sig, amor] = D.runas[r];
+            return `<div class="or-lectura-item" style="--d:${i * 140}ms">${n === 3 ? `<div class="or-lectura-pos">${esc(D.nornas[i])}</div>` : ''}
+                <div class="or-lectura-nom">${esc(nom)}</div><div>${esc(sig)}</div><div class="or-amor">💞 ${esc(amor)}</div></div>`;
+        }).join('')}</div>`;
+        caja.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        R.sacando = false;
+        guardarTirada('runas', elegidas.map((r) => D.runas[r][0]).join(' · '), elegidas.map((r) => D.runas[r][2]).join(' '), pregunta('runas'));
+    }
+
+    // =====================================================================
+    // BOLA MÁGICA
+    // =====================================================================
+    let B = null;
+    function iniciarBola() {
+        asegurarRecursos();
+        B = { agitando: false };
+        const c = cont('bolamagica');
+        c.innerHTML = `<div class="or-escena or-escena-bola">
+                <div class="or-titulo">La Bola Mágica</div>
+                <div class="or-sub">Hacé una pregunta de sí o no y tocá la bola</div>
+                ${campoPregunta('bolamagica', '¿Vamos a comer pizza hoy?')}
+                <div class="or-bola" id="or-bola" onclick="oraculos.agitarBola()" role="button" aria-label="Agitar la bola mágica">
+                    <div class="or-bola-brillo"></div>
+                    <div class="or-bola-ventana"><div class="or-bola-ocho">8</div>
+                        <div class="or-bola-triangulo" id="or-bola-tri"><svg viewBox="0 0 100 90"><path d="M50 4 L96 84 H4Z" fill="#2440b8" stroke="#6f8cff" stroke-width="2"/></svg><span id="or-bola-txt"></span></div>
+                    </div>
+                </div>
+                <div class="texto-tenue or-ayuda" id="or-bola-ayuda">La bola sabe todo. O casi.</div>
+            </div>
+            ${bloqueHistorial('bolamagica')}${otrosOraculos('bolamagica')}`;
+        escucharHistorial('bolamagica');
+    }
+    async function agitarBola() {
+        if (!B || B.agitando) return;
+        const preg = pregunta('bolamagica');
+        if (!preg) {
+            const inp = document.getElementById('or-preg-bolamagica');
+            inp?.focus(); inp?.classList.add('falta'); setTimeout(() => inp?.classList.remove('falta'), 700);
+            document.getElementById('or-bola-ayuda').textContent = 'Primero escribí tu pregunta 👆';
+            return;
+        }
+        B.agitando = true;
+        const bola = document.getElementById('or-bola');
+        const tri = document.getElementById('or-bola-tri');
+        tri.classList.remove('visible');
+        bola.classList.remove('agitando'); void bola.offsetWidth; bola.classList.add('agitando');
+        vib([20, 40, 20, 40, 20]); sonar('swoosh');
+        await espera(1100);
+        bola.classList.remove('agitando');
+        const [resp, tono] = D.bola[azar(D.bola.length)];
+        document.getElementById('or-bola-txt').textContent = resp;
+        tri.dataset.tono = tono;
+        await espera(150);
+        tri.classList.add('visible');
+        sonar(tono === 'si' ? 'acierto' : tono === 'no' ? 'error' : 'empate');
+        document.getElementById('or-bola-ayuda').textContent = 'Tocá de nuevo para otra pregunta';
+        B.agitando = false;
+        guardarTirada('bolamagica', resp, '', preg);
+    }
+
+    // ---------- registro ----------
+    const ARRANQUES = { tarot: iniciarTarot, iching: iniciarIChing, galleta: iniciarGalleta, runas: iniciarRunas, bolamagica: iniciarBola };
+    window.INICIAR_JUEGO = window.INICIAR_JUEGO || {};
+    Object.entries(ARRANQUES).forEach(([id, fn]) => { window.INICIAR_JUEGO[id] = fn; });
+    window.oraculos = {
+        iniciar: (id) => ARRANQUES[id] && ARRANQUES[id](),
+        tiradaTarot, elegirTarot, verCarta, tirarMonedas, partirGalleta, sacarRunas, agitarBola,
+        // Para pruebas: dibujo de una carta suelta.
+        _svgCarta: svgCarta,
+    };
+})();

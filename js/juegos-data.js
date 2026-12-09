@@ -19,10 +19,18 @@ window.CATEGORIAS = [
     { id: 'cooperativosvivo', nombre: 'Cooperativos en Vivo', icono: '🤝', iconoSvg: 'icono-personas', color: '#f5d9a0', desc: 'Cooperan en el momento: se entienden mejor si los dos están conectados a la vez.' },
     { id: 'conexion',     nombre: 'Conexión',     icono: '💬', iconoSvg: 'icono-chat',      color: '#c9b6ff', desc: 'Para conocerse mejor, preguntarse cosas y comparar qué tanto coinciden.' },
     { id: 'reflexion',    nombre: 'Reflexión',    icono: '🌙', iconoSvg: 'icono-luna',      color: '#a8edea', desc: 'Preguntas más profundas, para pensar y compartir lo que sienten.' },
+    { id: 'oraculos',     nombre: 'Oráculos',     icono: '🔮', iconoSvg: 'icono-bola-cristal', color: '#e0b453', desc: 'Tarot, I Ching, runas, galletas de la fortuna y la bola mágica: pregúntenle al universo.' },
     { id: 'cuidado',          nombre: 'Cuidado Compartido', icono: '🌱', iconoSvg: 'icono-brote',    color: '#b8e8c9', desc: 'Algo que van armando o cuidando de a poco, sin apuro: no hace falta estar los dos a la vez.' },
 ];
 
 window.JUEGOS = [
+    // ---- ORÁCULOS (js/juegos/oraculos.js) ----
+    { id:'tarot', nombre:'Tarot', icono:'🔮', iconoSvg:'icono-bola-cristal', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Los 22 arcanos mayores: elegí del abanico y descubrí tu tirada (también de a dos).' },
+    { id:'iching', nombre:'I Ching', icono:'☯️', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Tirá tres monedas seis veces y armá tu hexagrama del Libro de los Cambios.' },
+    { id:'galleta', nombre:'Galleta de la Fortuna', icono:'🥠', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Partila y leé tu papelito, con números de la suerte y una palabra en chino.' },
+    { id:'runas', nombre:'Runas', icono:'🪨', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Sacá runas nórdicas de la bolsita: una, o las tres Nornas.' },
+    { id:'bolamagica', nombre:'Bola Mágica', icono:'🎱', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Preguntá algo de sí o no, agitala y mirá qué te dice.' },
+
     // ---- CLÁSICOS ----
     { id:'ahorcado',   nombre:'Ahorcado',            icono:'🔤', iconoSvg:'icono-horca', categoria:'clasicos',    disponible:true,  descripcion:'Uno propone una palabra secreta, el otro la adivina letra por letra.' },
     { id:'truco',      nombre:'Truco Argentino',     icono:'🃏', iconoSvg:'icono-cartas', categoria:'clasicos',    disponible:true,  descripcion:'El clásico de a dos, con envido y truco, reglas reales.' },

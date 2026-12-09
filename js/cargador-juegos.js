@@ -21,7 +21,7 @@ const JUEGOS_QUE_USAN_BASE_TURNOS = ['gomoku', 'mancala', 'serpientes', 'parchis
 // Versión de caché: sumale 1 cada vez que se actualicen archivos de
 // juegos y el navegador/Vercel puedan estar sirviendo una copia vieja
 // en caché. Cambiar este número fuerza a descargar la versión nueva.
-const VERSION_CACHE = 100;
+const VERSION_CACHE = 103;
 
 function scriptsNecesariosPara(juegoId) {
     // 'estadisticas' no es un juego del catálogo: su script (js/estadisticas.js)
@@ -54,6 +54,10 @@ function scriptsNecesariosPara(juegoId) {
     if (juegoId === 'astrofutbol') {
         const mv = ['mv-audio', 'mv-entrada', 'mv-fondo', 'mv-naves'].map(n => `js/juegos/multiverso/${n}.js?v=${VERSION_CACHE}`);
         return [...mv, propio];
+    }
+    // Los cinco oráculos comparten un solo motor y un archivo de textos.
+    if (['tarot', 'iching', 'galleta', 'runas', 'bolamagica'].includes(juegoId)) {
+        return [`js/juegos/oraculos-datos.js?v=${VERSION_CACHE}`, `js/juegos/oraculos.js?v=${VERSION_CACHE}`];
     }
     if (juegoId === 'anagramas') {
         return [`js/arcade-comun.js?v=${VERSION_CACHE}`, `js/juegos/anagramas-banco.js?v=${VERSION_CACHE}`, propio];

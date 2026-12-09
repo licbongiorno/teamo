@@ -220,3 +220,69 @@ window.ORACULOS_DATOS = {
         ['No pinta muy bien', 'no'], ['Muy dudoso', 'no'],
     ],
 };
+
+// ---------- Signos, horóscopo y numerología (se agregan al mismo objeto) ----------
+Object.assign(window.ORACULOS_DATOS, {
+    // [nombre, glifo, elemento, desde (mes, día), regente]
+    signos: [
+        ['Capricornio', '♑', 'tierra', [12, 22], 'Saturno'], ['Acuario', '♒', 'aire', [1, 20], 'Urano'], ['Piscis', '♓', 'agua', [2, 19], 'Neptuno'],
+        ['Aries', '♈', 'fuego', [3, 21], 'Marte'], ['Tauro', '♉', 'tierra', [4, 20], 'Venus'], ['Géminis', '♊', 'aire', [5, 21], 'Mercurio'],
+        ['Cáncer', '♋', 'agua', [6, 21], 'la Luna'], ['Leo', '♌', 'fuego', [7, 23], 'el Sol'], ['Virgo', '♍', 'tierra', [8, 23], 'Mercurio'],
+        ['Libra', '♎', 'aire', [9, 23], 'Venus'], ['Escorpio', '♏', 'agua', [10, 23], 'Plutón'], ['Sagitario', '♐', 'fuego', [11, 22], 'Júpiter'],
+    ],
+    elementos: {
+        fuego: ['🔥', 'Pasión, impulso y entusiasmo'], tierra: ['🌱', 'Constancia, sensualidad y los pies en la tierra'],
+        aire: ['🌬️', 'Ideas, charla y libertad'], agua: ['🌊', 'Emoción, intuición y ternura'],
+    },
+    // Compatibilidad por par de elementos (orden alfabético): [base %, texto]
+    compatElementos: {
+        'agua-agua': [88, 'Dos océanos: se entienden sin hablar. Cuiden que la emoción no los inunde a los dos a la vez.'],
+        'agua-aire': [58, 'El aire piensa, el agua siente. Cuando se traducen, se enseñan muchísimo.'],
+        'agua-fuego': [56, 'Vapor puro: mucha química, algún que otro chispazo. La ternura apaga incendios.'],
+        'agua-tierra': [92, 'La tierra contiene y el agua nutre: juntos hacen florecer todo.'],
+        'aire-aire': [84, 'Charlas eternas e ideas locas. Les falta solo bajar algún plan a tierra.'],
+        'aire-fuego': [91, 'El aire aviva el fuego: aventura, risas y planes que se cumplen.'],
+        'aire-tierra': [57, 'Uno sueña, el otro construye. Si se escuchan, son imparables.'],
+        'fuego-fuego': [86, 'Dos fogatas: pasión garantizada. Túrnense para ceder.'],
+        'fuego-tierra': [60, 'El fuego empuja, la tierra sostiene. Paciencia de un lado, chispa del otro.'],
+        'tierra-tierra': [87, 'Una casa con cimientos: rutinas lindas, confianza total. Sorpréndanse de vez en cuando.'],
+    },
+    horoscopo: {
+        amor: [
+            'Un gesto chiquito va a tener un efecto enorme hoy.', 'Buen día para decir eso que venís pensando.', 'Alguien te extraña más de lo que te dice.',
+            'La paciencia hoy es la forma más linda de cariño.', 'Planear algo juntos va a encender la chispa.', 'Un recuerdo compartido los va a hacer reír.',
+            'Hoy conviene escuchar más que opinar.', 'Mimos dobles: el cielo lo recomienda.', 'Una sorpresa sencilla va a ser la mejor.',
+            'Si hay una cuenta pendiente, hoy se salda con un abrazo.', 'Venus te sonríe: estás irresistible.', 'Un mensaje inesperado te va a alegrar el día.',
+        ],
+        dia: [
+            'Energía alta a la mañana: aprovechala para lo difícil.', 'Ordená un rincón y vas a ordenar la cabeza.', 'Una idea que parecía loca hoy toma forma.',
+            'Bajá un cambio después del mediodía.', 'Buen día para aprender algo nuevo.', 'Cuidado con prometer de más.', 'Tu intuición está afiladísima.',
+            'Salir a caminar te va a cambiar el humor.', 'Algo que se trababa, hoy se destraba.', 'Día perfecto para terminar lo pendiente.',
+            'No te tomes nada personal hoy: no es con vos.', 'Una charla con alguien sabio te va a abrir la cabeza.',
+        ],
+        colores: ['dorado', 'rosa', 'violeta', 'turquesa', 'verde menta', 'rojo', 'celeste', 'naranja', 'blanco', 'lavanda', 'coral', 'azul noche'],
+    },
+    // Significados numerológicos
+    numeros: {
+        1: ['El Pionero', 'Iniciativa, independencia y ganas de abrir caminos.'],
+        2: ['El Diplomático', 'Sensibilidad, cooperación y armonía: nace para el amor de a dos.'],
+        3: ['El Creativo', 'Alegría, expresión y carisma: contagia buena onda.'],
+        4: ['El Constructor', 'Orden, esfuerzo y lealtad: construye cosas que duran.'],
+        5: ['El Aventurero', 'Libertad, cambio y curiosidad: la vida es un viaje.'],
+        6: ['El Protector', 'Hogar, cuidado y responsabilidad: ama cuidando.'],
+        7: ['El Sabio', 'Introspección, misterio y búsqueda de la verdad.'],
+        8: ['El Líder', 'Ambición, fuerza y capacidad de concretar.'],
+        9: ['El Humanista', 'Generosidad, compasión y mirada amplia.'],
+        11: ['El Intuitivo (maestro)', 'Inspiración y sensibilidad elevadas: ilumina a los demás.'],
+        22: ['El Gran Constructor (maestro)', 'Sueños enormes llevados a la realidad.'],
+        33: ['El Maestro del Amor (maestro)', 'Amor incondicional y entrega.'],
+    },
+    numerosPareja: {
+        1: 'Una pareja que se impulsa: cada uno brilla y el otro aplaude.', 2: 'La pareja más romántica: complicidad y ternura en todo.',
+        3: 'Una pareja divertida: risas, juegos y creatividad sin fin.', 4: 'Una pareja sólida: construyen paso a paso algo que dura.',
+        5: 'Una pareja aventurera: viajes, cambios y libertad compartida.', 6: 'Una pareja hogareña: se cuidan como nadie.',
+        7: 'Una pareja profunda: se entienden en silencio.', 8: 'Una pareja poderosa: juntos concretan lo que se propongan.',
+        9: 'Una pareja generosa: su amor se derrama sobre todo lo que tocan.', 11: 'Una pareja de almas: conexión casi mágica.',
+        22: 'Una pareja con un gran destino juntos.', 33: 'Una pareja de amor puro e incondicional.',
+    },
+});

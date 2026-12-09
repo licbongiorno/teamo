@@ -41,28 +41,29 @@
                 'Si levantás todas las cartas de la mesa, es <b>¡Escoba!</b>: un punto extra.'
             ],
             tabla: [['Carta', 'Vale'], ['1 a 7', 'su número'], ['Sota (10)', '8'], ['Caballo (11)', '9'], ['Rey (12)', '10']],
-            puntos: ['+1 quien tenga más cartas', '+1 quien tenga más oros', '+1 quien tenga el 7 de oro 🪙', '+1 por cada escoba', 'Al final, lo que queda en la mesa se lo lleva el último que levantó.']
+            puntos: ['+1 quien tenga más cartas', '+1 quien tenga más oros', '+1 quien tenga el 7 de oro 🪙', '+1 quien tenga el setenta: la mejor carta de cada palo (el 7 vale más, después el 6, el As, el 5…). Hay que tener los 4 palos; si empatan, nadie suma.', '+1 por cada escoba', 'Al final, lo que queda en la mesa se lo lleva el último que levantó.']
         },
         chinchon: {
             objetivo: 'Armar tu mano en grupos y escaleras y cerrar con lo menos posible suelto.',
             pasos: [
                 'Cada uno arranca con 7 cartas. En tu turno robá una: del mazo o la de arriba de la mesa.',
-                'Después descartá una (tocala y "Descartar").',
+                'Después descartá una (tocala y "Descartar"). No podés tirar la misma carta que levantaste de la mesa.',
                 '<b>Grupo</b>: 3 o 4 cartas del mismo número. <b>Escalera</b>: 3 o más del mismo palo, seguidas.',
                 'Cuando te queda a lo sumo una carta suelta, podés <b>Cerrar</b>: se comparan los puntos sueltos y gana quien tenga menos.'
             ],
             puntos: ['Cerrar y ganar: +1', 'Cerrar sin ninguna carta suelta (¡chinchón!): +3', 'Las cartas sueltas valen su número; las figuras, 10.'],
-            tips: ['Arriba de tu mano ves cuántos puntos sueltos te quedarían con la carta elegida.']
+            tips: ['Arriba de tu mano ves cuántos puntos sueltos te quedarían con la carta elegida.', 'Si empatan en puntos sueltos, nadie suma (salvo con chinchón).']
         },
         uno: {
             objetivo: 'Quedarte sin cartas antes que el otro.',
             pasos: [
                 'Cada uno arranca con 7 cartas. En tu turno tirá una del mismo color o del mismo número/símbolo que la del pozo.',
-                'Si no tenés ninguna, robá del mazo (tocá el mazo o "Robar carta") y pasa el turno.',
+                'Si no tenés ninguna, robá del mazo (tocá el mazo o "Robar carta"). Si la que robaste sirve, podés tirarla o tocar "Pasar turno"; si no sirve, pasa el turno solo.',
                 '🚫 Salto y 🔄 Reversa: de a dos hacen lo mismo, volvés a jugar.',
                 '+2: el otro roba 2 y volvés a jugar. Comodín 🌈: elegís el color. 🌈+4: además el otro roba 4.',
                 'Cuando te queda una sola carta, ¡gritá UNO! 📣'
-            ]
+            ],
+            tips: ['Los +2 y +4 no se apilan: el que los recibe roba y pierde el turno.', 'El 🌈+4 se puede tirar siempre, aunque tengas del color.']
         },
         ajedrez: {
             objetivo: 'Dar jaque mate: que el rey del otro esté atacado y no tenga cómo escaparse.',
@@ -166,7 +167,7 @@
             objetivo: 'Sumar más puntos al completar las 11 categorías.',
             pasos: ['En tu turno tenés hasta 3 tiradas.', 'Entre tirada y tirada, tocá los dados que querés guardar.', 'Al final anotá en una categoría libre de tu planilla, o tachá una con 0.'],
             tabla: [['Categoría', 'Puntos (servida)'], ['Unos a Seises', 'suma de esa cara'], ['Escalera', '20 (25)'], ['Full', '30 (35)'], ['Póker', '40 (45)'], ['Generala', '50 (60)'], ['Doble generala', '100']],
-            tips: ['"Servida" es cuando sale en la primera tirada.', 'La doble generala sólo vale si ya anotaste una generala.']
+            tips: ['"Servida" es cuando sale en la primera tirada (suma 5 más).', 'Escaleras válidas: 1-2-3-4-5, 2-3-4-5-6 y 3-4-5-6-1.', 'La doble generala sólo vale si ya anotaste una generala (no tachada).']
         },
         palabras: { objetivo: 'Encontrar más palabras en la grilla.', pasos: ['Los dos tienen la misma grilla de 4×4 letras y 90 segundos.', 'Uní letras vecinas (también en diagonal) sin repetir casilla, para formar palabras de 3 letras o más.', 'Las palabras que encuentran los dos no suman.', 'Al final se revisan entre ustedes.'] },
         tuttifrutti: { objetivo: 'Sumar más puntos completando categorías con la letra.', pasos: ['Los dos reciben la misma letra y 5 categorías.', 'El primero que completa todo puede cantar <b>¡BASTA!</b> y se corta para los dos.', 'Después cada uno revisa las respuestas del otro y rechaza las que no valgan.'], puntos: ['Respuesta válida: 10', 'Los dos pusieron lo mismo: 5', 'El otro no tiene una válida en esa categoría: 20'] },
@@ -286,7 +287,7 @@
             objetivo: 'Dejar al otro sin fichas (o tener más después de 15 manos).',
             pasos: ['Cada uno tiene 200 fichas. En cada mano se ponen las ciegas (5 y 10) y reciben 2 cartas que sólo ven ustedes.', 'Se apuesta en cuatro rondas: antes del flop, con el flop (3 cartas en la mesa), el turn (la 4ª) y el river (la 5ª).', 'En tu turno podés <b>pasar</b> (si nadie apostó), <b>igualar</b>, <b>subir</b>, ir <b>all-in</b> o <b>retirarte</b>.', 'Al final se muestran las cartas: gana la mejor combinación de 5 entre tus 2 y las 5 de la mesa.'],
             tabla: [['Mano (de mayor a menor)', ''], ['Escalera de color', '5 seguidas del mismo palo'], ['Póker', '4 iguales'], ['Full', 'trío + par'], ['Color', '5 del mismo palo'], ['Escalera', '5 seguidas'], ['Trío', '3 iguales'], ['Doble par', 'dos pares'], ['Par', '2 iguales'], ['Carta alta', 'nada de lo anterior']],
-            tips: ['Abajo de tus cartas ves qué mano tenés en cada momento.']
+            tips: ['Abajo de tus cartas ves qué mano tenés en cada momento.', 'De a dos, el que pone la ciega chica es el botón: habla primero antes del flop y último después.', 'La subida mínima es la última subida (o la ciega grande, 10). Si vas all-in con menos de lo apostado, se te devuelve lo que sobra.']
         },
 
         // ---------- NUEVOS DE MESA ----------

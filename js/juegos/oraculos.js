@@ -7,8 +7,8 @@
     // Los textos (oraculos-datos.js) se bajan en paralelo con este archivo:
     // se toman recién al abrir un oráculo.
     let D = window.ORACULOS_DATOS;
-    const ICONOS = { tarot: '🔮', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱' };
-    const NOMBRES = { tarot: 'Tarot', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica' };
+    const ICONOS = { tarot: '🔮', cartadeldia: '🌅', signos: '♌', numerologia: '🔢', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱' };
+    const NOMBRES = { tarot: 'Tarot', cartadeldia: 'Carta del día', signos: 'Signos', numerologia: 'Numerología', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica' };
 
     const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const azar = (n) => Math.floor(Math.random() * n);
@@ -27,7 +27,7 @@
         D = window.ORACULOS_DATOS;
         if (!document.getElementById('css-oraculos')) {
             const l = document.createElement('link');
-            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=2';
+            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=3';
             document.head.appendChild(l);
         }
         if (!document.getElementById('or-defs')) {
@@ -59,6 +59,9 @@
             });
         } catch (e) { console.warn('No se pudo guardar la tirada', e); }
     }
+    // Último historial dibujado: las pantallas que se redibujan solas
+    // (signos, numerología) lo reponen sin esperar otro cambio.
+    let _histHtml = '';
     function escucharHistorial(id) {
         if (window._unsubOraculos) window._unsubOraculos();
         if (!window.onSnapshot || !window.db) return;
@@ -67,8 +70,8 @@
             if (!caja) return;
             const h = (snap.exists() && snap.data().historial) || [];
             const ult = h.slice(-6).reverse();
-            if (!ult.length) { caja.innerHTML = '<div class="texto-tenue or-hist-vacio">Todavía no hay tiradas. ¡Estrenen el oráculo!</div>'; return; }
-            caja.innerHTML = ult.map((t) => `<div class="or-hist-item ${t.quien === yo() ? 'mio' : ''}">
+            if (!ult.length) { _histHtml = caja.innerHTML = '<div class="texto-tenue or-hist-vacio">Todavía no hay tiradas. ¡Estrenen el oráculo!</div>'; return; }
+            _histHtml = caja.innerHTML = ult.map((t) => `<div class="or-hist-item ${t.quien === yo() ? 'mio' : ''}">
                 <span class="or-hist-ico">${ICONOS[t.tipo] || '✨'}</span>
                 <div><b>${esc(nombre(t.quien))}</b> · ${esc(NOMBRES[t.tipo] || t.tipo)} <span class="texto-tenue">${hace(t.ts)}</span>
                 ${t.pregunta ? `<div class="or-hist-preg">“${esc(t.pregunta)}”</div>` : ''}
@@ -85,7 +88,7 @@
         const d = Math.round(h / 24);
         return `hace ${d} día${d === 1 ? '' : 's'}`;
     }
-    const bloqueHistorial = (id) => `<details class="panel or-hist" open><summary>📜 Lo que les salió últimamente</summary><div id="or-hist-${id}"><div class="texto-tenue">Cargando…</div></div></details>`;
+    const bloqueHistorial = (id) => `<details class="panel or-hist" open><summary>📜 Lo que les salió últimamente</summary><div id="or-hist-${id}">${_histHtml || '<div class="texto-tenue">Cargando…</div>'}</div></details>`;
     const campoPregunta = (id, ph) => `<input type="text" id="or-preg-${id}" class="input-buscador or-preg" maxlength="140" placeholder="${esc(ph)}" autocomplete="off">`;
     const otrosOraculos = (id) => `<div class="or-otros">${Object.keys(ICONOS).filter((k) => k !== id).map((k) => `<button class="or-chip" onclick="abrirJuego('${k}')">${ICONOS[k]} ${NOMBRES[k]}</button>`).join('')}</div>`;
 
@@ -670,13 +673,239 @@
         guardarTirada('bolamagica', resp, '', preg);
     }
 
+
+    // =====================================================================
+    // PERFILES (fecha de nacimiento y nombre completo, compartidos)
+    // =====================================================================
+    let PERFILES = {};
+    let _delDia = {};
+    function escucharPerfiles(alCambiar) {
+        if (window._unsubOraculosPerfiles) window._unsubOraculosPerfiles();
+        if (!window.onSnapshot || !window.db) { alCambiar(); return; }
+        window._unsubOraculosPerfiles = window.onSnapshot(refOr(), (snap) => {
+            const d = snap.exists() ? snap.data() : {};
+            PERFILES = d.perfiles || {};
+            _delDia = d.cartaDelDia || {};
+            alCambiar();
+        }, () => alCambiar());
+    }
+    async function guardarPerfil(campos) {
+        if (!yo() || !window.runTransaction) return;
+        try {
+            await window.runTransaction(window.db, async (tx) => {
+                const s = await tx.get(refOr());
+                const perfiles = (s.exists() && s.data().perfiles) || {};
+                perfiles[yo()] = { ...(perfiles[yo()] || {}), ...campos };
+                tx.set(refOr(), { perfiles }, { merge: true });
+            });
+        } catch (e) { console.warn('No se pudo guardar el perfil', e); }
+    }
+    function hoyClave() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function hash(t) { let h = 2166136261; for (const ch of String(t)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+    const fechaLinda = (iso) => { if (!iso) return ''; const [a, m, d] = iso.split('-').map(Number); return `${d}/${m}/${a}`; };
+    function formularioPerfil(id, pideNombre) {
+        const p = PERFILES[yo()] || {};
+        return `<div class="or-perfil">
+            ${pideNombre ? `<label>Tu nombre completo<input type="text" id="or-nombre-${id}" class="input-buscador or-preg" maxlength="60" value="${esc(p.nombreCompleto || '')}" placeholder="Como figura en tu documento"></label>` : ''}
+            <label>Tu fecha de nacimiento<input type="date" id="or-nac-${id}" class="input-buscador or-preg" value="${esc(p.nac || '')}"></label>
+            <button class="btn-principal" onclick="oraculos.guardarDatos('${id}')">Guardar mis datos ✨</button>
+        </div>`;
+    }
+    async function guardarDatos(id) {
+        const nac = document.getElementById('or-nac-' + id)?.value || '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(nac)) { document.getElementById('or-nac-' + id)?.classList.add('falta'); return; }
+        const campos = { nac };
+        const nomInp = document.getElementById('or-nombre-' + id);
+        if (nomInp) campos.nombreCompleto = nomInp.value.trim().slice(0, 60);
+        vib(12); sonar('acierto');
+        await guardarPerfil(campos);
+    }
+
+    // =====================================================================
+    // SIGNOS: compatibilidad y horóscopo del día
+    // =====================================================================
+    function signoDe(iso) {
+        if (!iso) return null;
+        const [, m, d] = iso.split('-').map(Number);
+        const orden = [...D.signos].sort((a, b) => a[3][0] - b[3][0] || a[3][1] - b[3][1]);
+        let sig = D.signos[0]; // Capricornio (fin y principio del año)
+        orden.forEach((sg) => { if (m > sg[3][0] || (m === sg[3][0] && d >= sg[3][1])) sig = sg; });
+        if (m === 12 && d >= 22) sig = D.signos[0];
+        return sig;
+    }
+    // Rueda zodiacal con los dos signos marcados.
+    function ruedaZodiaco(a, b) {
+        const orden = ['Aries', 'Tauro', 'Géminis', 'Cáncer', 'Leo', 'Virgo', 'Libra', 'Escorpio', 'Sagitario', 'Capricornio', 'Acuario', 'Piscis'];
+        const colorEl = { fuego: '#ff8a5c', tierra: '#9ccc65', aire: '#b3e5fc', agua: '#7986cb' };
+        const pos = (nom) => { const i = orden.indexOf(nom); const ang = (-90 + i * 30 + 15) * Math.PI / 180; return [100 + 74 * Math.cos(ang), 100 + 74 * Math.sin(ang)]; };
+        const sectores = orden.map((nom, i) => {
+            const sg = D.signos.find((x) => x[0] === nom);
+            const a1 = (-90 + i * 30) * Math.PI / 180, a2 = (-90 + (i + 1) * 30) * Math.PI / 180;
+            const p = (r, an) => `${(100 + r * Math.cos(an)).toFixed(1)} ${(100 + r * Math.sin(an)).toFixed(1)}`;
+            const [gx, gy] = pos(nom);
+            const activo = (a && a[0] === nom) || (b && b[0] === nom);
+            return `<path d="M${p(60, a1)} L${p(92, a1)} A92 92 0 0 1 ${p(92, a2)} L${p(60, a2)} A60 60 0 0 0 ${p(60, a1)}Z" fill="${colorEl[sg[2]]}" fill-opacity="${activo ? '.55' : '.12'}" stroke="#e0b453" stroke-opacity=".5" stroke-width=".6"/>
+                <text x="${gx.toFixed(1)}" y="${(gy + 5).toFixed(1)}" class="or-glifo ${activo ? 'activo' : ''}">${sg[1]}&#xFE0E;</text>`;
+        }).join('');
+        let linea = '';
+        if (a && b) { const [x1, y1] = pos(a[0]), [x2, y2] = pos(b[0]); linea = `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q100 100 ${x2.toFixed(1)} ${y2.toFixed(1)}" class="or-hilo"/>`; }
+        return `<svg viewBox="0 0 200 200" class="or-rueda-zodiaco">
+            <circle cx="100" cy="100" r="96" fill="none" stroke="url(#orG-oro)" stroke-width="1.4"/>${sectores}
+            <circle cx="100" cy="100" r="58" fill="#120b26" stroke="url(#orG-oro)" stroke-width="1"/>
+            <g fill="none" stroke="url(#orG-oro)" stroke-width=".7" opacity=".7">${rayos(100, 100, 40, 56, 24)}</g>
+            ${linea}
+            <circle cx="100" cy="100" r="16" fill="url(#orG-oro)" filter="url(#or-brillo)"/>${luna(100, 100, 9).replace(relleno, 'fill="#120b26" stroke="none"')}
+        </svg>`;
+    }
+    function iniciarSignos() {
+        asegurarRecursos();
+        escucharPerfiles(renderSignos);
+        escucharHistorial('signos');
+    }
+    function horoscopoDe(sg, quien) {
+        const h = hash(hoyClave() + sg[0] + quien), H = D.horoscopo;
+        return { amor: H.amor[h % H.amor.length], dia: H.dia[(h >>> 5) % H.dia.length], color: H.colores[(h >>> 9) % H.colores.length], numero: 1 + (h >>> 13) % 99, estrellas: 3 + (h >>> 3) % 3 };
+    }
+    function renderSignos() {
+        const c = cont('signos');
+        if (!c) return;
+        const sYo = signoDe(PERFILES[yo()]?.nac), sOtro = signoDe(PERFILES[elOtro()]?.nac);
+        const tarjeta = (q, sg) => {
+            if (!sg) return `<div class="or-signo-tarjeta vacia"><div class="or-signo-glifo">?</div><b>${esc(nombre(q))}</b><div class="texto-tenue">${q === yo() ? 'Cargá tu fecha abajo' : 'Todavía no cargó su fecha'}</div></div>`;
+            const [nom, gl, el, , reg] = sg;
+            return `<div class="or-signo-tarjeta el-${el}"><div class="or-signo-glifo">${gl}&#xFE0E;</div><b>${esc(nombre(q))}</b><div>${nom}</div>
+                <div class="texto-tenue">${D.elementos[el][0]} ${el} · regido por ${reg}</div></div>`;
+        };
+        let compat = '';
+        if (sYo && sOtro) {
+            const clave = [sYo[2], sOtro[2]].sort().join('-');
+            const [base, txt] = D.compatElementos[clave];
+            const pct = Math.max(40, Math.min(99, base + (hash([sYo[0], sOtro[0]].sort().join()) % 11) - 5));
+            compat = `<div class="or-compat"><div class="or-compat-titulo">${sYo[1]}&#xFE0E; ${esc(sYo[0])} + ${esc(sOtro[0])} ${sOtro[1]}&#xFE0E;</div>
+                <div class="or-medidor"><div class="or-medidor-barra" style="--p:${pct}%"></div><span>${pct}%</span></div>
+                <div>${esc(txt)}</div>
+                <div class="texto-tenue or-ayuda">${D.elementos[sYo[2]][0]} ${esc(D.elementos[sYo[2]][1])} · ${D.elementos[sOtro[2]][0]} ${esc(D.elementos[sOtro[2]][1])}</div></div>`;
+        }
+        const horo = (q, sg) => {
+            if (!sg) return '';
+            const h = horoscopoDe(sg, q);
+            return `<div class="or-lectura-item"><div class="or-lectura-pos">${sg[1]}&#xFE0E; ${esc(sg[0])} · ${esc(nombre(q))}</div>
+                <div class="or-estrellas">${'★'.repeat(h.estrellas)}${'☆'.repeat(5 - h.estrellas)}</div>
+                <div>💞 ${esc(h.amor)}</div><div>☀️ ${esc(h.dia)}</div>
+                <div class="texto-tenue">Color: ${h.color} · Número: ${h.numero}</div></div>`;
+        };
+        const hoy = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+        c.innerHTML = `<div class="or-escena or-escena-signos">
+                <div class="or-titulo">Signos</div>
+                <div class="or-sub">Compatibilidad astral y horóscopo del día</div>
+                ${ruedaZodiaco(sYo, sOtro)}
+                <div class="or-signos-par">${tarjeta(yo(), sYo)}<div class="or-mas">💫</div>${tarjeta(elOtro(), sOtro)}</div>
+                ${compat}
+            </div>
+            ${sYo || sOtro ? `<div class="panel or-lectura"><div class="or-lectura-pos">Horóscopo de hoy · ${esc(hoy)}</div>${horo(yo(), sYo)}${horo(elOtro(), sOtro)}</div>` : ''}
+            <details class="panel" ${sYo ? '' : 'open'}><summary>🎂 ${sYo ? 'Cambiar mi fecha' : 'Cargá tu fecha de nacimiento'}</summary>${formularioPerfil('signos', false)}</details>
+            ${bloqueHistorial('signos')}${otrosOraculos('signos')}`;
+    }
+
+    // =====================================================================
+    // NUMEROLOGÍA
+    // =====================================================================
+    function reducir(n) { while (n > 9 && n !== 11 && n !== 22 && n !== 33) n = String(n).split('').reduce((a, b) => a + Number(b), 0); return n; }
+    const caminoDeVida = (iso) => iso ? reducir(iso.replace(/-/g, '').split('').reduce((a, b) => a + Number(b), 0)) : null;
+    function numeroNombre(nom) {
+        if (!nom) return null;
+        const limpio = nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+        if (!limpio) return null;
+        return reducir(limpio.split('').reduce((a, ch) => a + ((ch.charCodeAt(0) - 65) % 9) + 1, 0));
+    }
+    function medallonNumero(n, etiqueta) {
+        return `<div class="or-num-medallon"><svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="56" fill="#140b26" stroke="url(#orG-oro)" stroke-width="1.6"/>
+            <g fill="none" stroke="url(#orG-oro)" stroke-width=".7" opacity=".55">${[0, 1, 2, 3, 4, 5].map((i) => { const a = i * Math.PI / 3; return `<circle cx="${(60 + 20 * Math.cos(a)).toFixed(1)}" cy="${(60 + 20 * Math.sin(a)).toFixed(1)}" r="20"/>`; }).join('')}<circle cx="60" cy="60" r="20"/><circle cx="60" cy="60" r="40"/></g>
+            <text x="60" y="${n > 9 ? 74 : 76}" class="or-num-grande">${n ?? '?'}</text></svg><div class="or-num-etiqueta">${esc(etiqueta)}</div></div>`;
+    }
+    function iniciarNumerologia() {
+        asegurarRecursos();
+        escucharPerfiles(renderNumerologia);
+        escucharHistorial('numerologia');
+    }
+    function renderNumerologia() {
+        const c = cont('numerologia');
+        if (!c) return;
+        const datos = (q) => { const p = PERFILES[q] || {}; return { vida: caminoDeVida(p.nac), alma: numeroNombre(p.nombreCompleto || nombre(q)), p }; };
+        const a = datos(yo()), b = datos(elOtro());
+        const bloque = (q, d) => `<div class="or-num-persona"><b>${esc(nombre(q))}</b>
+            <div class="or-num-fila">${medallonNumero(d.vida, 'Camino de vida')}${medallonNumero(d.alma, 'Nombre')}</div>
+            ${d.vida ? `<div class="or-lectura-nom">${esc(D.numeros[d.vida][0])}</div><div>${esc(D.numeros[d.vida][1])}</div>` : `<div class="texto-tenue">${q === yo() ? 'Cargá tu fecha abajo' : 'Todavía no cargó su fecha'}</div>`}
+            ${d.alma ? `<div class="texto-tenue or-ayuda">Por el nombre${d.p.nombreCompleto ? '' : ' (corto)'}: ${esc(D.numeros[d.alma][0])}</div>` : ''}</div>`;
+        let pareja = '';
+        if (a.vida && b.vida) {
+            const np = reducir(a.vida + b.vida);
+            pareja = `<div class="or-compat">${medallonNumero(np, 'Número de la pareja')}<div class="or-lectura-nom">${esc(D.numeros[np][0])}</div><div>${esc(D.numerosPareja[np])}</div></div>`;
+        }
+        c.innerHTML = `<div class="or-escena or-escena-numeros">
+                <div class="or-titulo">Numerología</div>
+                <div class="or-sub">Los números escondidos en sus fechas y sus nombres</div>
+                ${pareja}
+                <div class="or-num-par">${bloque(yo(), a)}${bloque(elOtro(), b)}</div>
+            </div>
+            <details class="panel" ${a.p.nac ? '' : 'open'}><summary>✍️ ${a.p.nac ? 'Cambiar mis datos' : 'Cargá tus datos'}</summary>${formularioPerfil('numerologia', true)}
+                <div class="texto-tenue or-ayuda">El camino de vida suma todos los dígitos de tu fecha. El del nombre usa la tabla pitagórica (A=1, B=2… I=9, J=1…).</div></details>
+            ${bloqueHistorial('numerologia')}${otrosOraculos('numerologia')}`;
+    }
+
+    // =====================================================================
+    // CARTA DEL DÍA (una por persona por día, la misma todo el día)
+    // =====================================================================
+    function cartaDelDia(q) { const h = hash('carta' + hoyClave() + q); return { n: h % 22, inv: (h >>> 8) % 10 < 3 }; }
+    function iniciarCartaDelDia() {
+        asegurarRecursos();
+        escucharPerfiles(renderCartaDelDia);
+        escucharHistorial('cartadeldia');
+    }
+    function renderCartaDelDia() {
+        const c = cont('cartadeldia');
+        if (!c) return;
+        const hoy = hoyClave();
+        const revYo = _delDia[yo()] === hoy, revOtro = _delDia[elOtro()] === hoy;
+        const carta = (q, revelada, puedo) => {
+            const { n, inv } = cartaDelDia(q);
+            return `<div class="or-cdd"><div class="or-carta ${revelada ? 'volteada' : ''} ${puedo && !revelada ? 'or-cdd-tocable' : ''}" ${puedo && !revelada ? 'onclick="oraculos.revelarCartaDelDia()"' : ''}>
+                <div class="or-carta-int"><div class="or-cara or-cara-dorso">${svgDorso()}</div><div class="or-cara or-cara-frente ${inv ? 'invertida' : ''}">${svgCarta(n)}</div></div></div>
+                <div class="or-slot-pos">${esc(nombre(q))}</div></div>`;
+        };
+        const lect = (q) => { const { n, inv } = cartaDelDia(q); const [nom, der, rev, amor] = D.tarot[n];
+            return `<div class="or-lectura-item"><div class="or-lectura-pos">${esc(nombre(q))}</div><div class="or-lectura-nom">${ROMANOS[n]} · ${esc(nom)} ${inv ? '<span class="or-inv">invertida</span>' : ''}</div><div>${esc(inv ? rev : der)}</div><div class="or-amor">💞 ${esc(amor)}</div></div>`; };
+        c.innerHTML = `<div class="or-escena or-escena-cdd">
+                <div class="or-titulo">Carta del Día</div>
+                <div class="or-sub">${revYo ? 'Esta es tu carta para hoy. Mañana te espera otra.' : 'Cada uno tiene una carta para hoy. Tocá la tuya para darla vuelta.'}</div>
+                <div class="or-mesa or-mesa-2">${carta(yo(), revYo, true)}${carta(elOtro(), revOtro, false)}</div>
+                ${!revOtro ? `<div class="texto-tenue or-ayuda">La de ${esc(nombre(elOtro()))} se ve cuando la dé vuelta.</div>` : ''}
+            </div>
+            ${revYo || revOtro ? `<div class="panel or-lectura">${revYo ? lect(yo()) : ''}${revOtro ? lect(elOtro()) : ''}</div>` : ''}
+            ${bloqueHistorial('cartadeldia')}${otrosOraculos('cartadeldia')}`;
+    }
+    async function revelarCartaDelDia() {
+        const el = document.querySelector('#contenido-cartadeldia .or-cdd-tocable');
+        if (!el) return;
+        el.classList.add('volteada'); el.classList.remove('or-cdd-tocable');
+        vib(15); sonar('revelar');
+        const { n, inv } = cartaDelDia(yo());
+        _delDia = { ..._delDia, [yo()]: hoyClave() };
+        await espera(900);
+        try { await window.updateDoc(refOr(), { ['cartaDelDia.' + yo()]: hoyClave() }); }
+        catch (e) { try { await window.setDoc(refOr(), { cartaDelDia: { [yo()]: hoyClave() } }, { merge: true }); } catch (e2) { /* sin conexión */ } }
+        renderCartaDelDia();
+        guardarTirada('cartadeldia', D.tarot[n][0] + (inv ? ' (inv.)' : ''), inv ? D.tarot[n][2] : D.tarot[n][1], '');
+    }
+
     // ---------- registro ----------
-    const ARRANQUES = { tarot: iniciarTarot, iching: iniciarIChing, galleta: iniciarGalleta, runas: iniciarRunas, bolamagica: iniciarBola };
+    const ARRANQUES = { tarot: iniciarTarot, cartadeldia: iniciarCartaDelDia, signos: iniciarSignos, numerologia: iniciarNumerologia, iching: iniciarIChing, galleta: iniciarGalleta, runas: iniciarRunas, bolamagica: iniciarBola };
     window.INICIAR_JUEGO = window.INICIAR_JUEGO || {};
     Object.entries(ARRANQUES).forEach(([id, fn]) => { window.INICIAR_JUEGO[id] = fn; });
     window.oraculos = {
         iniciar: (id) => ARRANQUES[id] && ARRANQUES[id](),
-        tiradaTarot, elegirTarot, verCarta, tirarMonedas, partirGalleta, sacarRunas, agitarBola,
+        tiradaTarot, elegirTarot, verCarta, guardarDatos, revelarCartaDelDia, tirarMonedas, partirGalleta, sacarRunas, agitarBola,
         // Para pruebas: dibujo de una carta suelta.
         _svgCarta: svgCarta,
     };

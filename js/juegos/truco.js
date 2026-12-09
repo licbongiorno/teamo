@@ -101,6 +101,29 @@ function calcularPuntosEnvidoQuerido(cadena, puntosParaGanar, puntajes){
     }
     return cadena.reduce((tot, c) => tot + (c.tipo === 'real_envido' ? 3 : 2), 0);
 }
+// No querido: si es un solo canto vale 1; si no, lo que valía lo que ya
+// estaba querido (todo menos el último canto). Ej.: Envido + Envido no
+// querido = 2, Envido + Envido + Real = 4. Antes se contaba 1 por canto.
+function calcularPuntosEnvidoNoQuerido(cadena){
+    if (cadena.length <= 1) return 1;
+    return cadena.slice(0, -1).reduce((tot, c) => tot + (c.tipo === 'real_envido' ? 3 : 2), 0);
+}
+function yaJugueEnPrimeraTruco(estado, jugador){
+    return (estado.cartasJugadas || []).some(c => c.jugador === jugador && c.ronda === 1);
+}
+// "El envido está primero": si te cantan Truco en la primera ronda y
+// todavía no tiraste carta ni se jugó el envido, podés contestar con
+// envido; el truco queda en espera hasta que se resuelva.
+function puedeEnvidoPrimeroTruco(estado, jugador){
+    const canto = estado.cantoPendiente;
+    return !!canto && canto.familia === 'truco' && canto.nivel === 1 && canto.de !== jugador
+        && estado.rondaActual === 1 && !estado.envidoResuelto && (estado.envidoCadena || []).length === 0
+        && !yaJugueEnPrimeraTruco(estado, jugador);
+}
+function puedeFlorTruco(estado, jugador){
+    return !!estado.conFlor && estado.rondaActual === 1 && !(estado.florCantada || {})[jugador]
+        && !yaJugueEnPrimeraTruco(estado, jugador) && tieneFlorTruco(estado.cartas?.[jugador] || []);
+}
 
 function refTruco(){ return window.doc(window.db, 'juegos', 'truco'); }
 async function leerTrucoActual(){
@@ -173,6 +196,7 @@ async function repartirNuevaManoTruco(estadoPrevio, manoElegida, puntajesInicial
         trucoNivel: 0,
         trucoQueridoNivel: 0,
         trucoUltimoCantadoPor: null,
+        trucoSuspendido: null,
         florCantada: {},
         historial: pushLog(estadoPrevio, `Nueva mano. Reparte ${nombreJugador(manoElegida)}.`),
         manoGanadorTexto: null,
@@ -297,18 +321,26 @@ async function cantarFlorTruco(){
     vibrarJ([15, 30, 15]);
     if (window.sfx) window.sfx.click();
     const estado = await leerTrucoActual();
-    if (!estado || estado.fase !== 'jugando' || !estado.conFlor) return;
-    const misCartas = estado.cartas[miIdentidad] || [];
-    if (!tieneFlorTruco(misCartas)) return;
-    const florCantada = { ...(estado.florCantada || {}) };
-    if (florCantada[miIdentidad]) return;
-    florCantada[miIdentidad] = true;
+    if (!estado || estado.fase !== 'jugando' || !puedeFlorTruco(estado, miIdentidad)) return;
+    const canto = estado.cantoPendiente;
+    // Mientras espero la respuesta a algo que canté yo, no.
+    if (canto && canto.de === miIdentidad) return;
+    const florCantada = { ...(estado.florCantada || {}), [miIdentidad]: true };
     const nuevosPuntajes = { ...estado.puntajes };
     nuevosPuntajes[miIdentidad] = (nuevosPuntajes[miIdentidad] || 0) + 3;
     const updates = {
         florCantada, puntajes: nuevosPuntajes,
+        // La flor mata al envido: ya no se puede cantar en esta mano.
+        envidoResuelto: true,
         historial: pushLog(estado, `🌺 ${nombreJugador(miIdentidad)} cantó flor (+3).`)
     };
+    if (canto && canto.familia === 'envido') {
+        // Me cantaron envido y contesto con flor: el envido se anula y,
+        // si había un truco en espera, vuelve a quedar pendiente.
+        updates.cantoPendiente = estado.trucoSuspendido || null;
+        updates.trucoSuspendido = null;
+        updates.envidoCadena = [];
+    }
     if (nuevosPuntajes[miIdentidad] >= estado.puntosParaGanar) {
         updates.fase = 'terminado';
         updates.ganadorPartida = miIdentidad;
@@ -325,7 +357,7 @@ async function cantarEnvido(tipo){
     const estado = await leerTrucoActual();
     if (!estado || estado.cantoPendiente || estado.jugadorEnTurno !== miIdentidad) return;
     if (estado.rondaActual !== 1 || estado.envidoResuelto || estado.trucoNivel > 0) return;
-    if (estado.envidoCadena.length > 0) return;
+    if (estado.envidoCadena.length > 0 || yaJugueEnPrimeraTruco(estado, miIdentidad)) return;
     const nuevaCadena = [...estado.envidoCadena, { tipo, de: miIdentidad }];
     await window.updateDoc(refTruco(), {
         cantoPendiente: { familia:'envido', tipo, de: miIdentidad },
@@ -337,11 +369,25 @@ async function escalarEnvido(tipo){
     vibrarJ(12);
     const estado = await leerTrucoActual();
     if (!estado || !estado.cantoPendiente || estado.cantoPendiente.familia !== 'envido' || estado.cantoPendiente.de !== miRival) return;
+    if (!opcionesEnvidoSiguientes(estado.envidoCadena).includes(tipo)) return;
     const nuevaCadena = [...estado.envidoCadena, { tipo, de: miIdentidad }];
     await window.updateDoc(refTruco(), {
         cantoPendiente: { familia:'envido', tipo, de: miIdentidad },
         envidoCadena: nuevaCadena,
         historial: pushLog(estado, `${nombreJugador(miIdentidad)} subió a ${nombreCantoTruco(tipo)}.`)
+    });
+}
+async function envidoEstaPrimeroTruco(tipo){
+    vibrarJ(12);
+    if (window.sfx) window.sfx.click();
+    const estado = await leerTrucoActual();
+    if (!estado || estado.fase !== 'jugando' || !puedeEnvidoPrimeroTruco(estado, miIdentidad)) return;
+    if (!['envido', 'real_envido', 'falta_envido'].includes(tipo)) return;
+    await window.updateDoc(refTruco(), {
+        trucoSuspendido: estado.cantoPendiente,
+        cantoPendiente: { familia:'envido', tipo, de: miIdentidad },
+        envidoCadena: [{ tipo, de: miIdentidad }],
+        historial: pushLog(estado, `${nombreJugador(miIdentidad)}: "¡El envido está primero!" Cantó ${nombreCantoTruco(tipo)}.`)
     });
 }
 async function cantarTruco(){
@@ -378,6 +424,7 @@ async function responderQuieroTruco(){
     if (!canto || canto.de !== miRival) return;
     let updates = { cantoPendiente: null };
     if (canto.familia === 'envido') {
+        if (estado.trucoSuspendido) { updates.cantoPendiente = estado.trucoSuspendido; updates.trucoSuspendido = null; }
         const vN = calcularEnvido(estado.cartas.nico), vC = calcularEnvido(estado.cartas.carito);
         let ganador;
         if (vN === vC) ganador = estado.mano; else ganador = vN > vC ? 'nico' : 'carito';
@@ -410,7 +457,8 @@ async function responderNoQuieroTruco(){
     if (!canto || canto.de !== miRival) return;
     let updates = { cantoPendiente: null };
     if (canto.familia === 'envido') {
-        const puntos = estado.envidoCadena.length;
+        if (estado.trucoSuspendido) { updates.cantoPendiente = estado.trucoSuspendido; updates.trucoSuspendido = null; }
+        const puntos = calcularPuntosEnvidoNoQuerido(estado.envidoCadena);
         const nuevosPuntajes = { ...estado.puntajes };
         nuevosPuntajes[canto.de] += puntos;
         updates.puntajes = nuevosPuntajes;
@@ -613,8 +661,22 @@ function renderTruco(estado){
             opciones.filter(o => o !== canto.tipo).forEach(op => {
                 html += `<button class="btn-secundario" style="margin-top:6px;" onclick="escalarEnvido('${op}')">${nombreCantoTruco(op)}</button>`;
             });
-        } else if (canto.nivel < 3) {
-            html += `<button class="btn-secundario" style="margin-top:6px;" onclick="escalarTruco()">${nombreCantoTruco(['','truco','retruco','vale_cuatro'][canto.nivel+1])}</button>`;
+            if (estado.trucoSuspendido) html += `<div class="texto-tenue" style="font-size:0.78rem; margin-top:6px;">El ${nombreCantoTruco(estado.trucoSuspendido.tipo)} queda en espera hasta resolver el envido.</div>`;
+        } else {
+            if (canto.nivel < 3) {
+                html += `<button class="btn-secundario" style="margin-top:6px;" onclick="escalarTruco()">${nombreCantoTruco(['','truco','retruco','vale_cuatro'][canto.nivel+1])}</button>`;
+            }
+            if (puedeEnvidoPrimeroTruco(estado, miIdentidad)) {
+                html += `<div class="texto-tenue" style="font-size:0.78rem; margin-top:10px;">¡El envido está primero!</div>
+                    <div class="btn-fila" style="flex-wrap:wrap;">
+                        <button class="btn-secundario" onclick="envidoEstaPrimeroTruco('envido')">Envido</button>
+                        <button class="btn-secundario" onclick="envidoEstaPrimeroTruco('real_envido')">Real Envido</button>
+                        <button class="btn-secundario" onclick="envidoEstaPrimeroTruco('falta_envido')">Falta Envido</button>
+                    </div>`;
+            }
+        }
+        if (puedeFlorTruco(estado, miIdentidad)) {
+            html += `<button class="btn-secundario" style="margin-top:8px;" onclick="cantarFlorTruco()">🌺 ¡Tengo flor! Cantarla (+3)</button>`;
         }
         html += `</div>`;
         html += manoHtml;
@@ -623,7 +685,7 @@ function renderTruco(estado){
         html += manoHtml;
     } else {
         const esMiTurno = estado.jugadorEnTurno === miIdentidad;
-        const puedeEnvido = esMiTurno && estado.rondaActual === 1 && !estado.envidoResuelto && estado.trucoNivel === 0 && estado.envidoCadena.length === 0;
+        const puedeEnvido = esMiTurno && estado.rondaActual === 1 && !estado.envidoResuelto && estado.trucoNivel === 0 && estado.envidoCadena.length === 0 && !yaJugueEnPrimeraTruco(estado, miIdentidad);
         const puedeTruco = esMiTurno && estado.trucoNivel < 3 && !(estado.trucoNivel > 0 && estado.trucoUltimoCantadoPor === miIdentidad);
         html += `<div class="panel texto-centro texto-tenue">${esMiTurno ? '🎯 Tu turno' : `Turno de ${nombreJugador(miRival)}…`}</div>`;
 
@@ -640,7 +702,7 @@ function renderTruco(estado){
             }
             html += `</div></div>`;
         }
-        if (estado.conFlor && !(estado.florCantada || {})[miIdentidad] && tieneFlorTruco(misCartas)) {
+        if (puedeFlorTruco(estado, miIdentidad)) {
             html += `<div class="panel texto-centro"><button class="btn-secundario" onclick="cantarFlorTruco()">🌺 ¡Tengo flor! Cantarla (+3)</button></div>`;
         }
 
@@ -680,7 +742,7 @@ function renderTruco(estado){
 // mientras una acción del Truco está en curso en este dispositivo,
 // cualquier otro toque se ignora; cuando termina, la siguiente acción
 // ya lee el estado actualizado.
-['jugarCartaTruco', 'siguienteManoTruco', 'cantarFlorTruco', 'cantarEnvido', 'escalarEnvido',
+['jugarCartaTruco', 'siguienteManoTruco', 'cantarFlorTruco', 'cantarEnvido', 'escalarEnvido', 'envidoEstaPrimeroTruco',
  'cantarTruco', 'escalarTruco', 'responderQuieroTruco', 'responderNoQuieroTruco', 'irseAlMazoTruco',
  'ajustarPuntajeTruco'].forEach((nombre) => {
     const original = window[nombre];

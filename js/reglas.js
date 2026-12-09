@@ -23,9 +23,10 @@
             pasos: [
                 'Cada mano se reparten 3 cartas y se juegan hasta 3 rondas: en cada ronda gana la carta más alta (ver la tabla). Gana la mano quien gana 2 rondas.',
                 'Si una ronda empata ("parda"), define la siguiente. Si empatan todas, gana el que es mano.',
-                '<b>Envido</b> (sólo en la primera ronda, antes del truco): se canta Envido, Real Envido o Falta Envido. Si el otro quiere, gana quien tenga más envido.',
+                '<b>Envido</b> (sólo en la primera ronda, antes de tirar tu primera carta): se canta Envido, Real Envido o Falta Envido. Si el otro quiere, gana quien tenga más envido.',
+                'Si te cantan <b>Truco</b> en la primera y todavía no se jugó el envido, podés contestar <b>"¡El envido está primero!"</b>: se resuelve el envido y después respondés el truco. Si el truco ya fue querido, el envido se pierde.',
                 '<b>Truco</b>: en tu turno podés cantar Truco (vale 2), y el otro puede subir a Retruco (3) y Vale Cuatro (4), o decir "No quiero" y te llevás lo que valía antes.',
-                'Con flor activada: si tenés 3 cartas del mismo palo, cantala y sumás 3.',
+                'Con flor activada: si tenés 3 cartas del mismo palo, cantala en la primera ronda (antes de tirar) y sumás 3. La flor anula el envido.',
                 '"Irse al mazo" le da al otro los tantos de la mano.'
             ],
             tips: ['Los tantos se anotan con fosforitos: cada cuadradito con diagonal son 5.', 'Si no te sale bien la cuenta, abajo de todo está "Corregir puntaje".'],
@@ -344,9 +345,9 @@
             <table class="reglas-tabla"><tr><th>Canto</th><th>Querido</th><th>No querido</th></tr>
                 <tr><td>Envido</td><td>2</td><td>1</td></tr><tr><td>Real Envido</td><td>3</td><td>1</td></tr>
                 <tr><td>Falta Envido</td><td>lo que le falta al que va ganando</td><td>1</td></tr>
-                <tr><td>Envido + Envido</td><td>4</td><td>2</td></tr>
+                <tr><td>Envido + Envido</td><td>4</td><td>2</td></tr><tr><td>Envido + Real Envido</td><td>5</td><td>2</td></tr><tr><td>Envido + Envido + Real</td><td>7</td><td>4</td></tr>
                 <tr><td>Truco</td><td>2</td><td>1</td></tr><tr><td>Retruco</td><td>3</td><td>2</td></tr><tr><td>Vale Cuatro</td><td>4</td><td>3</td></tr>
-                <tr><td>Flor</td><td colspan="2">3 al cantarla</td></tr></table>
+                <tr><td>Flor</td><td colspan="2">3 al cantarla (sólo en la primera ronda)</td></tr></table>
             <div class="texto-tenue" style="font-size:0.75rem;">Si no se canta truco, la mano vale 1.</div>`;
     }
 

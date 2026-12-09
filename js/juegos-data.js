@@ -49,6 +49,8 @@ window.JUEGOS = [
     { id:'tateti',     nombre:'Ta-Te-Ti Infinito',   icono:'❌', iconoSvg:'icono-grilla-equis', categoria:'clasicos',    disponible:true, descripcion:'Tres en línea, pero cada jugador sólo tiene 3 marcas activas.' },
     { id:'conecta4',   nombre:'Conecta 4',            icono:'🔴', iconoSvg:'icono-cuatro-en-linea', categoria:'clasicos',    disponible:true, descripcion:'El clásico de las fichas que caen, a 4 en línea.' },
     { id:'escoba',     nombre:'Escoba de 15',        icono:'🧹', iconoSvg:'icono-escoba', categoria:'clasicos',    disponible:true, descripcion:'Cartas españolas: sumá 15 y levantá la mesa.' },
+    { id:'tatetigigante', nombre:'Ta-Te-Ti Gigante', icono:'#️⃣', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Nueve ta-te-tis en uno: donde jugás decide dónde juega el otro.' },
+    { id:'giro', nombre:'Giro', icono:'🌀', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Cinco en línea en un tablero cuyos cuadrantes giran después de cada jugada.' },
     { id:'gomoku', nombre:'Gomoku', icono:'⚫', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Cinco en línea en un tablero grande: armá 5 seguidas antes que el otro.' },
     { id:'mancala', nombre:'Mancala', icono:'🌰', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Sembrá semillas de pozo en pozo y llená tu granero.' },
     { id:'serpientes', nombre:'Serpientes y Escaleras', icono:'🐍', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Tirá el dado: las escaleras te suben, las serpientes te bajan. ¡A llegar al 100!' },
@@ -219,6 +221,8 @@ window.JUEGOS = [
     { id:'laberinto', nombre:'Laberinto a Ciegas', icono:'🧭', categoria:'cooperativosvivo', disponible:true, nuevo:true, descripcion:'Uno ve las paredes, el otro mueve la ficha a ciegas. Guíense para salir juntos.' },
     { id:'cocina', nombre:'Cocina de a Dos', icono:'👩‍🍳', categoria:'cooperativosvivo', disponible:true, nuevo:true, descripcion:'Cada uno tiene la mitad de los ingredientes: armen los pedidos juntos antes de que se vayan los clientes.' },
     { id:'faros', nombre:'Faros', icono:'🗼', categoria:'cooperativosvivo', disponible:true, nuevo:true, descripcion:'Ven las cartas del otro pero no las propias. Con pistas, enciendan los faros en orden (tipo Hanabi).' },
+    { id:'dosmil', nombre:'2048 a Dúo', icono:'🔢', categoria:'competencia', disponible:true, nuevo:true, descripcion:'Un mismo tablero de 2048 por turnos: los puntos de cada unión son de quien la hizo.' },
+    { id:'rompecabezas', nombre:'Rompecabezas Carrera', icono:'🧩', categoria:'competencia', disponible:true, nuevo:true, descripcion:'El mismo rompecabezas deslizante para los dos: gana quien lo arma primero.' },
     { id:'sopa', nombre:'Sopa de Letras en Duelo', icono:'🔎', categoria:'competencia', disponible:true, nuevo:true, descripcion:'La misma sopa para los dos: el primero en encontrar las 8 palabras gana.' },
 ];
 
@@ -240,7 +244,7 @@ window.obtenerCategoria = function(categoriaId){
         equipo: L('pacman aventura laberinto cocina faros mente codigo onda emojipelis tabu historia exquisito pesca escaperoom sudoku multiverso'),
         corto: L('natacion futbolcabezas obstaculos fosforos chancho tateti ppt reflejos calculo trivia sopa palabradia cifras hockey motos mastermind astrofutbol'),
         // Los que tienen el botón 🤖 (js/compu.js: CEREBROS + CON_CEREBRO_DIFERIDO, más los que traen su propia compu).
-        compu: L('truco escoba chinchon uno ajedrez damas conecta4 tateti reversi generala mentiroso gomoku mancala serpientes parchis domino backgammon guerra blackjack poker damaschinas quoridor cifras mastermind hex fosforos chancho sieteymedio pescar voley hockey pongcoop snake2 futbolcabezas pingpongvivo natacion motos bombitas tanques autitos trivia astrofutbol multiverso'),
+        compu: L('tatetigigante giro dosmil truco escoba chinchon uno ajedrez damas conecta4 tateti reversi generala mentiroso gomoku mancala serpientes parchis domino backgammon guerra blackjack poker damaschinas quoridor cifras mastermind hex fosforos chancho sieteymedio pescar voley hockey pongcoop snake2 futbolcabezas pingpongvivo natacion motos bombitas tanques autitos trivia astrofutbol multiverso'),
     };
     const POR_CATEGORIA = { duelos: ['vivo'], rapidos: ['vivo', 'corto'], cooperativosvivo: ['equipo'], clasicos: ['turnos'], reflexion: ['charla'], conexion: ['charla'] };
     const cache = {};

@@ -318,3 +318,46 @@
 .mk-tz-ley .carito::before { background: #ff8fab; } .mk-tz-ley .portal::before { border: 1.5px solid #4fe39a; }
 .mk-buscar { display: flex; flex-direction: column; gap: 8px; }
 .mk-zoom-caja { max-width: 420px; width: 92vw; max-height: 88vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- Carta natal ---------- */
+.or-escena-astro { background: radial-gradient(ellipse 120% 80% at 50% 0%, #26215e 0%, #131036 50%, #07061a 100%); }
+.as-ficha { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.as-rueda { width: 100%; max-width: 360px; margin: 0 auto; display: block; filter: drop-shadow(0 0 14px rgba(120, 100, 255, 0.25)); animation: or-aparecer 0.6s; }
+.as-signo { font-size: 13px; text-anchor: middle; }
+.as-casa { font-size: 8px; text-anchor: middle; fill: rgba(255, 231, 166, 0.6); }
+.as-eje { font-size: 9px; font-weight: 700; fill: #ffe7a6; text-anchor: middle; }
+.as-pl { font-size: 14px; text-anchor: middle; fill: #ffe7a6; filter: url(#or-brillo); }
+.as-pl.b { fill: #ffb3c7; }
+.as-pl.a { fill: #9fd0ff; }
+.as-pl.solo { fill: #ffe7a6; }
+.as-tick.solo { stroke: #ffe7a6; }
+.as-tick { stroke: #9fd0ff; stroke-opacity: 0.6; stroke-width: 0.7; }
+.as-tick.b { stroke: #ffb3c7; }
+.as-asp { stroke-width: 0.9; }
+.as-asp.arm { stroke: #6fd3ff; }
+.as-asp.ten { stroke: #ff6b6b; }
+.as-ley { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; font-size: 0.72rem; }
+.as-ley .a { color: #9fd0ff; } .as-ley .b { color: #ffb3c7; } .as-ley .arm { color: #6fd3ff; } .as-ley .ten { color: #ff6b6b; }
+.as-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.as-tres-item { padding: 8px 6px; border-radius: 14px; text-align: center; font-size: 0.72rem; background: rgba(255, 255, 255, 0.06); border-top: 3px solid #e0b453; }
+.as-tres-item.el-fuego { border-color: #ff8a5c; } .as-tres-item.el-tierra { border-color: #9ccc65; }
+.as-tres-item.el-aire { border-color: #b3e5fc; } .as-tres-item.el-agua { border-color: #7986cb; }
+.as-tres-item b { display: block; font-size: 0.85rem; margin: 2px 0; color: #ffe7a6; }
+.as-tres-gl { font-size: 1.4rem; color: #ffe7a6; }
+.as-tres-t { text-transform: uppercase; letter-spacing: 1px; font-size: 0.6rem; opacity: 0.7; }
+.as-balance { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 0.75rem; }
+.as-balance i { display: block; height: 6px; border-radius: 3px; margin-top: 2px; background: linear-gradient(90deg, var(--c) var(--p), rgba(255, 255, 255, 0.1) var(--p)); }
+.as-filas { display: flex; flex-direction: column; gap: 4px; }
+.as-fila { border-radius: 10px; background: rgba(255, 255, 255, 0.04); padding: 0 10px; font-size: 0.82rem; }
+.as-fila summary { display: grid; grid-template-columns: 22px 1fr auto auto; gap: 8px; align-items: center; min-height: 40px; cursor: pointer; list-style: none; }
+.as-fila summary::-webkit-details-marker { display: none; }
+.as-fila[open] { background: rgba(224, 180, 83, 0.1); padding-bottom: 8px; }
+.as-fila-gl { font-size: 1.1rem; color: #ffe7a6; text-align: center; }
+.as-fila-casa { font-size: 0.7rem; opacity: 0.65; min-width: 44px; text-align: right; }
+.as-dest-gl { float: right; font-size: 0.9rem; color: #ffe7a6; opacity: 0.8; }
+.as-asps { display: flex; flex-direction: column; gap: 5px; }
+.as-asp-fila { display: grid; grid-template-columns: 62px 1fr; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 10px; font-size: 0.78rem; background: rgba(255, 255, 255, 0.04); border-left: 3px solid #e0b453; }
+.as-asp-fila.arm { border-color: #6fd3ff; } .as-asp-fila.ten { border-color: #ff6b6b; }
+.as-asp-g { font-size: 1rem; color: #ffe7a6; text-align: center; }
+.as-cielo { display: flex; gap: 12px; align-items: center; }
+.as-luna { width: 90px; flex: none; }

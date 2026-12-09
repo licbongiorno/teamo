@@ -7,8 +7,8 @@
     // Los textos (oraculos-datos.js) se bajan en paralelo con este archivo:
     // se toman recién al abrir un oráculo.
     let D = window.ORACULOS_DATOS;
-    const ICONOS = { tarot: '🔮', cartadeldia: '🌅', signos: '♌', numerologia: '🔢', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱', maya: '🌀' };
-    const NOMBRES = { tarot: 'Tarot', cartadeldia: 'Carta del día', signos: 'Signos', numerologia: 'Numerología', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica', maya: 'Calendario maya' };
+    const ICONOS = { tarot: '🔮', cartadeldia: '🌅', signos: '♌', numerologia: '🔢', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱', maya: '🌀', astrologia: '🪐' };
+    const NOMBRES = { tarot: 'Tarot', cartadeldia: 'Carta del día', signos: 'Signos', numerologia: 'Numerología', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica', maya: 'Calendario maya', astrologia: 'Carta natal' };
 
     const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const azar = (n) => Math.floor(Math.random() * n);
@@ -27,7 +27,7 @@
         D = window.ORACULOS_DATOS;
         if (!document.getElementById('css-oraculos')) {
             const l = document.createElement('link');
-            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=4';
+            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=5';
             document.head.appendChild(l);
         }
         if (!document.getElementById('or-defs')) {
@@ -1091,13 +1091,192 @@
         guardarTirada('maya', `Kin ${k} · ${nombreKin(k)}`, `Fecha ${fechaLinda(v)}`, '');
     }
 
+    // =====================================================================
+    // ASTROLOGÍA: carta natal de cada uno, sinastría y el cielo de hoy
+    // =====================================================================
+    const ORDEN_PL = ['sol', 'luna', 'mercurio', 'venus', 'marte', 'jupiter', 'saturno', 'urano', 'neptuno', 'pluton', 'nodo', 'asc', 'mc'];
+    const lon = (v) => v[0] * 30 + v[1] + v[2] / 60;
+    const gradoTxt = (v) => `${v[1]}°${String(v[2]).padStart(2, '0')}'`;
+    const COLOR_EL = { fuego: '#ff8a5c', tierra: '#9ccc65', aire: '#b3e5fc', agua: '#7986cb' };
+    const gl = (t) => `${t}&#xFE0E;`;
+    function cuspides(c) { // casas Porfirio a partir del Ascendente y el Medio Cielo
+        const asc = lon(c.p.asc), mc = lon(c.p.mc), ic = (mc + 180) % 360, ds = (asc + 180) % 360;
+        const arco = (a, b) => ((b - a) % 360 + 360) % 360;
+        const out = [];
+        [[asc, ic], [ic, ds], [ds, mc], [mc, asc]].forEach(([a, b]) => { const w = arco(a, b) / 3; for (let i = 0; i < 3; i++) out.push((a + w * i) % 360); });
+        return out;
+    }
+    function casaDe(c, l) {
+        const cu = cuspides(c);
+        for (let i = 0; i < 12; i++) { const a = cu[i], b = cu[(i + 1) % 12]; const d = ((l - a) % 360 + 360) % 360, w = ((b - a) % 360 + 360) % 360; if (d < w) return i + 1; }
+        return 1;
+    }
+    function aspectoEntre(l1, l2) {
+        let d = Math.abs(l1 - l2) % 360; if (d > 180) d = 360 - d;
+        for (const a of D.astroAspectos) { const orbe = Math.abs(d - a[2]); if (orbe <= a[3]) return { a, orbe }; }
+        return null;
+    }
+    // Cielo de hoy (aproximado, ±1°): Sol y Luna.
+    function cieloHoy(fecha = new Date()) {
+        const n = fecha.getTime() / 864e5 + 2440587.5 - 2451545, r = Math.PI / 180, m360 = (x) => ((x % 360) + 360) % 360;
+        const g = m360(357.528 + 0.9856003 * n);
+        const sol = m360(280.460 + 0.9856474 * n + 1.915 * Math.sin(g * r) + 0.020 * Math.sin(2 * g * r));
+        const Lm = 218.316 + 13.176396 * n, M = m360(134.963 + 13.064993 * n), F = m360(93.272 + 13.229350 * n), Dd = m360(297.850 + 12.190749 * n);
+        const luna = m360(Lm + 6.289 * Math.sin(M * r) - 1.274 * Math.sin((2 * Dd - M) * r) + 0.658 * Math.sin(2 * Dd * r) + 0.214 * Math.sin(2 * M * r) - 0.186 * Math.sin(g * r) - 0.114 * Math.sin(2 * F * r));
+        return { sol, luna, fase: m360(luna - sol) };
+    }
+    // Rueda: una carta (o dos, para la sinastría).
+    function ruedaCarta(cA, cB) {
+        const C = 160, asc = lon(cA.p.asc);
+        const ang = (l) => (180 + l - asc) * Math.PI / 180;
+        const P = (r, l) => [C + r * Math.cos(ang(l)), C - r * Math.sin(ang(l))];
+        const f = (n) => n.toFixed(1);
+        let s = '';
+        for (let i = 0; i < 12; i++) {
+            const S = D.astroSignos[i], a1 = i * 30, a2 = a1 + 30;
+            const [x1, y1] = P(150, a1), [x2, y2] = P(150, a2), [x3, y3] = P(126, a2), [x4, y4] = P(126, a1);
+            s += `<path d="M${f(x1)} ${f(y1)} A150 150 0 0 0 ${f(x2)} ${f(y2)} L${f(x3)} ${f(y3)} A126 126 0 0 1 ${f(x4)} ${f(y4)}Z" fill="${COLOR_EL[S[2]]}" fill-opacity=".22" stroke="#e0b453" stroke-opacity=".45" stroke-width=".6"/>`;
+            const [gx, gy] = P(138, a1 + 15);
+            s += `<text x="${f(gx)}" y="${f(gy + 4.5)}" class="as-signo" fill="${COLOR_EL[S[2]]}">${gl(S[1])}</text>`;
+        }
+        for (let d = 0; d < 360; d += 5) { const [x1, y1] = P(126, d), [x2, y2] = P(d % 30 ? 122 : 118, d); s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="#e0b453" stroke-opacity=".5" stroke-width=".5"/>`; }
+        const cu = cuspides(cA);
+        cu.forEach((l, i) => {
+            const eje = i % 3 === 0;
+            const [x1, y1] = P(126, l), [x2, y2] = P(46, l);
+            s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${eje ? '#ffe7a6' : '#e0b453'}" stroke-opacity="${eje ? .9 : .35}" stroke-width="${eje ? 1.3 : .6}"/>`;
+            const sig = cu[(i + 1) % 12], medio = l + (((sig - l) % 360 + 360) % 360) / 2;
+            const [nx, ny] = P(53, medio);
+            s += `<text x="${f(nx)}" y="${f(ny + 3)}" class="as-casa">${i + 1}</text>`;
+        });
+        // Planetas (separados para que no se pisen).
+        const ubicar = (c, r, clase) => {
+            const lista = ORDEN_PL.filter((k) => k !== 'asc' && k !== 'mc').map((k) => ({ k, l: lon(c.p[k]) })).sort((a, b) => a.l - b.l);
+            const pos = lista.map((x) => x.l);
+            for (let it = 0; it < 6; it++) for (let i = 0; i < pos.length; i++) { const j = (i + 1) % pos.length; let d = ((pos[j] - pos[i]) % 360 + 360) % 360; if (d < 8) { pos[i] -= (8 - d) / 2; pos[j] += (8 - d) / 2; } }
+            return lista.map((x, i) => {
+                const [px, py] = P(r, pos[i]), [tx, ty] = P(126, x.l), [ux, uy] = P(r + 9, pos[i]);
+                return `<line x1="${f(tx)}" y1="${f(ty)}" x2="${f(ux)}" y2="${f(uy)}" class="as-tick ${clase}"/><text x="${f(px)}" y="${f(py + 4.5)}" class="as-pl ${clase}">${gl(D.astroPlanetas[x.k][1])}</text>`;
+            }).join('');
+        };
+        // Líneas de aspecto en el centro.
+        let lineas = '';
+        const pers = ['sol', 'luna', 'mercurio', 'venus', 'marte', 'jupiter', 'saturno'];
+        const A = cB || cA;
+        pers.forEach((k1, i) => pers.forEach((k2, j) => {
+            if (!cB && j <= i) return;
+            const asp = aspectoEntre(lon(cA.p[k1]), lon(A.p[k2]));
+            if (!asp || asp.a[2] === 0) return;
+            const [x1, y1] = P(44, lon(cA.p[k1])), [x2, y2] = P(44, lon(A.p[k2]));
+            lineas += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" class="as-asp ${asp.a[4] > 0 ? 'arm' : 'ten'}" style="opacity:${(1 - asp.orbe / asp.a[3] * .7).toFixed(2)}"/>`;
+        }));
+        const [ax, ay] = P(160, asc), [mx, my] = P(160, lon(cA.p.mc));
+        return `<svg viewBox="-16 -16 352 352" class="as-rueda">
+            <circle cx="${C}" cy="${C}" r="156" fill="#0d0a22" stroke="url(#orG-oro)" stroke-width="1.5"/>${s}
+            <circle cx="${C}" cy="${C}" r="126" fill="none" stroke="url(#orG-oro)" stroke-width="1"/>
+            <circle cx="${C}" cy="${C}" r="46" fill="#120d2c" stroke="url(#orG-oro)" stroke-width="1"/>${lineas}
+            ${cB ? `<circle cx="${C}" cy="${C}" r="88" fill="none" stroke="#e0b453" stroke-opacity=".25" stroke-dasharray="2 3"/>${ubicar(cA, 74, 'a')}${ubicar(cB, 104, 'b')}` : ubicar(cA, 100, 'solo')}
+            <text x="${f(ax - 2)}" y="${f(ay + 4)}" class="as-eje" text-anchor="end">AC</text><text x="${f(mx)}" y="${f(my - 3)}" class="as-eje">MC</text>
+        </svg>`;
+    }
+    function balance(c) {
+        const cnt = { fuego: 0, tierra: 0, aire: 0, agua: 0 }, peso = { sol: 2, luna: 2, asc: 2, mercurio: 1, venus: 1, marte: 1, jupiter: 1, saturno: 1 };
+        Object.entries(peso).forEach(([k, w]) => { cnt[D.astroSignos[c.p[k][0]][2]] += w; });
+        const tot = Object.values(cnt).reduce((a, b) => a + b, 0);
+        return `<div class="as-balance">${Object.entries(cnt).map(([el, n]) => `<div><span>${D.elementos[el][0]} ${el}</span><i style="--p:${(n / tot * 100).toFixed(0)}%;--c:${COLOR_EL[el]}"></i></div>`).join('')}</div>`;
+    }
+    function fichaCarta(q) {
+        const c = D.cartas[q];
+        const tres = [['sol', 4, 'Su esencia'], ['luna', 5, 'Lo que necesita'], ['asc', 6, 'Cómo se muestra']].map(([k, idx, t]) => {
+            const S = D.astroSignos[c.p[k][0]];
+            return `<div class="as-tres-item el-${S[2]}"><div class="as-tres-gl">${gl(D.astroPlanetas[k][1])}</div><div class="as-tres-t">${t}</div><b>${S[0]} ${gl(S[1])}</b><div>${esc(S[idx])}</div></div>`;
+        }).join('');
+        const filas = ORDEN_PL.map((k) => {
+            const v = c.p[k], S = D.astroSignos[v[0]], Pn = D.astroPlanetas[k];
+            return `<details class="as-fila"><summary><span class="as-fila-gl">${gl(Pn[1])}</span><span>${Pn[0]}</span><span class="as-fila-sig" style="color:${COLOR_EL[S[2]]}">${gl(S[1])} ${S[0]} ${gradoTxt(v)}</span><span class="as-fila-casa">${k === 'asc' || k === 'mc' ? '' : 'casa ' + v[3]}</span></summary>
+                <div>${Pn[0]}, ${Pn[2]}, en ${S[0]}: ${esc(S[4].toLowerCase())}${k === 'asc' || k === 'mc' ? '' : ` Lo vive en la casa ${v[3]}, la de ${D.astroCasas[v[3] - 1]}.`}</div></details>`;
+        }).join('');
+        return `<div class="as-ficha"><div class="or-lectura-pos">${esc(nombre(q))} · ${c.fecha} · ${c.hora} h · ${esc(c.lugar)}</div>
+            ${ruedaCarta(c)}
+            <div class="as-tres">${tres}</div>
+            <div class="mk-afirmacion">${esc(c.resumen)}</div>
+            ${balance(c)}
+            <div class="as-filas">${filas}</div></div>`;
+    }
+    function aspectosSinastria() {
+        const a = D.cartas.nico, b = D.cartas.carito, lista = [];
+        const claves = ORDEN_PL.filter((k) => k !== 'mc');
+        claves.forEach((k1) => claves.forEach((k2) => {
+            if (k1 === 'nodo' || k2 === 'nodo') return;
+            const asp = aspectoEntre(lon(a.p[k1]), lon(b.p[k2]));
+            if (!asp) return;
+            const imp = (['sol', 'luna', 'venus', 'marte', 'asc'].includes(k1) ? 2 : ['mercurio', 'jupiter', 'saturno'].includes(k1) ? 1 : 0.3) + (['sol', 'luna', 'venus', 'marte', 'asc'].includes(k2) ? 2 : ['mercurio', 'jupiter', 'saturno'].includes(k2) ? 1 : 0.3);
+            lista.push({ k1, k2, ...asp, imp, peso: imp * (1 - asp.orbe / (asp.a[3] + 1)) });
+        }));
+        return lista.sort((x, y) => y.peso - x.peso);
+    }
+    function sinastria() {
+        const lista = aspectosSinastria();
+        const arm = lista.reduce((s, x) => s + (x.a[4] >= 0 ? x.peso : 0), 0), ten = lista.reduce((s, x) => s + (x.a[4] < 0 ? x.peso : 0), 0);
+        const pct = Math.round(60 + 39 * (arm / (arm + ten + 0.001)));
+        const dest = D.sinastriaDestacada.map(([g, t, d], i) => `<div class="or-lectura-item" style="--d:${i * 90}ms"><div class="as-dest-gl">${g}</div><div class="or-lectura-nom">${esc(t)}</div><div>${esc(d)}</div></div>`).join('');
+        const top = lista.slice(0, 12).map((x) => {
+            const P1 = D.astroPlanetas[x.k1], P2 = D.astroPlanetas[x.k2];
+            return `<div class="as-asp-fila ${x.a[4] > 0 ? 'arm' : x.a[4] < 0 ? 'ten' : 'con'}"><span class="as-asp-g">${gl(P1[1])} ${x.a[1]} ${gl(P2[1])}</span>
+                <span><b>${P1[0]} de ${esc(nombre('nico'))}</b> ${x.a[0]} <b>${P2[0]} de ${esc(nombre('carito'))}</b> <span class="texto-tenue">(orbe ${x.orbe.toFixed(1)}°)</span><br><span class="texto-tenue">${esc(P1[2])} y ${esc(P2[2])} ${esc(x.a[5])}.</span></span></div>`;
+        }).join('');
+        return `<div class="as-ficha"><div class="or-lectura-pos">Sinastría · por dentro ${esc(nombre('nico'))}, por fuera ${esc(nombre('carito'))}</div>
+            ${ruedaCarta(D.cartas.nico, D.cartas.carito)}
+            <div class="as-ley"><span class="a">● ${esc(nombre('nico'))}</span><span class="b">● ${esc(nombre('carito'))}</span><span class="arm">— armonía</span><span class="ten">— tensión</span></div>
+            <div class="or-compat"><div class="or-compat-titulo">Afinidad astral</div><div class="or-medidor"><div class="or-medidor-barra" style="--p:${pct}%"></div><span>${pct}%</span></div>
+                <div class="texto-tenue or-ayuda">${lista.filter((x) => x.a[4] > 0).length} aspectos armónicos, ${lista.filter((x) => x.a[4] < 0).length} de tensión y ${lista.filter((x) => x.a[4] === 0).length} conjunciones entre sus cartas.</div></div>
+            <div class="or-lectura">${dest}</div>
+            <div class="or-lectura-pos" style="margin-top:6px">Los aspectos más fuertes entre los dos</div>
+            <div class="as-asps">${top}</div></div>`;
+    }
+    function cieloDeHoy() {
+        const h = cieloHoy(), sigS = D.astroSignos[Math.floor(h.sol / 30)], sigL = D.astroSignos[Math.floor(h.luna / 30)];
+        const fase = D.fasesLuna[Math.floor(((h.fase + 22.5) % 360) / 45)];
+        const ilum = Math.round((1 - Math.cos(h.fase * Math.PI / 180)) / 2 * 100);
+        const para = (q) => {
+            const c = D.cartas[q], casa = casaDe(c, h.luna);
+            const toques = ['sol', 'luna', 'venus', 'marte', 'asc'].map((k) => { const asp = aspectoEntre(h.luna, lon(c.p[k])); return asp && asp.orbe <= 4 ? `la Luna de hoy ${asp.a[0] === 'conjunción' ? 'pasa sobre' : 'hace ' + asp.a[0] + ' con'} su ${D.astroPlanetas[k][0]} (${asp.a[5]})` : null; }).filter(Boolean);
+            return `<div class="mk-para"><b>${esc(nombre(q))}</b> · La Luna transita su casa ${casa}: hoy las emociones pasan por ${D.astroCasas[casa - 1]}.${toques.length ? ' Además, ' + esc(toques.join('; ')) + '.' : ''}</div>`;
+        };
+        const iluminada = (() => { const k = Math.cos(h.fase * Math.PI / 180), cre = h.fase < 180, rx = (Math.abs(k) * 30).toFixed(1);
+            const sw = cre ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
+            return `<path d="M50 20 A30 30 0 0 ${cre ? 1 : 0} 50 80 A${rx} 30 0 0 ${sw} 50 20Z" fill="#f6ecd2" filter="url(#or-brillo-fuerte)"/>`; })();
+        return `<div class="as-ficha"><div class="as-cielo"><svg viewBox="0 0 100 100" class="as-luna"><circle cx="50" cy="50" r="30" fill="#1f1a3d" stroke="#f6ecd2" stroke-opacity=".25"/>${iluminada}</svg>
+            <div><div class="or-lectura-nom">${fase}</div><div>Iluminada al ${ilum}%</div>
+            <div>☉ Sol en <b>${sigS[0]} ${gl(sigS[1])}</b> · ☽ Luna en <b>${sigL[0]} ${gl(sigL[1])}</b></div></div></div>
+            <div>Con la Luna en ${sigL[0]}, el clima emocional del día: ${esc(sigL[5].toLowerCase())}</div>
+            <div class="mk-paras">${para(yo() || 'nico')}${para(elOtro() || 'carito')}</div>
+            <div class="texto-tenue or-ayuda">Posiciones de hoy calculadas en el momento (aprox. ±1°).</div></div>`;
+    }
+    let _astroTab = null;
+    function iniciarAstrologia() { asegurarRecursos(); _astroTab = _astroTab || 'sinastria'; renderAstrologia(); escucharHistorial('astrologia'); }
+    function renderAstrologia() {
+        const c = cont('astrologia');
+        if (!c) return;
+        const tabs = [['nico', '☉ ' + nombre('nico')], ['carito', '☽ ' + nombre('carito')], ['sinastria', '💞 Sinastría'], ['hoy', '🌙 Hoy']]
+            .map(([id, t]) => `<button class="mk-tab ${_astroTab === id ? 'activa' : ''}" onclick="oraculos.astroTab('${id}')">${esc(t)}</button>`).join('');
+        const cuerpo = _astroTab === 'sinastria' ? sinastria() : _astroTab === 'hoy' ? cieloDeHoy() : fichaCarta(_astroTab);
+        c.innerHTML = `<div class="or-escena or-escena-astro">
+                <div class="or-titulo">Carta Natal</div>
+                <div class="or-sub">Astrología tradicional · zodíaco tropical</div>
+                <div class="mk-tabs">${tabs}</div>
+                <div class="mk-cuerpo">${cuerpo}</div>
+            </div>${bloqueHistorial('astrologia')}${otrosOraculos('astrologia')}`;
+    }
+    function astroTab(t) { _astroTab = t; vib(8); renderAstrologia(); }
+
     // ---------- registro ----------
-    const ARRANQUES = { tarot: iniciarTarot, cartadeldia: iniciarCartaDelDia, signos: iniciarSignos, numerologia: iniciarNumerologia, iching: iniciarIChing, galleta: iniciarGalleta, runas: iniciarRunas, bolamagica: iniciarBola, maya: iniciarMaya };
+    const ARRANQUES = { tarot: iniciarTarot, cartadeldia: iniciarCartaDelDia, signos: iniciarSignos, numerologia: iniciarNumerologia, iching: iniciarIChing, galleta: iniciarGalleta, runas: iniciarRunas, bolamagica: iniciarBola, maya: iniciarMaya, astrologia: iniciarAstrologia };
     window.INICIAR_JUEGO = window.INICIAR_JUEGO || {};
     Object.entries(ARRANQUES).forEach(([id, fn]) => { window.INICIAR_JUEGO[id] = fn; });
     window.oraculos = {
         iniciar: (id) => ARRANQUES[id] && ARRANQUES[id](),
-        tiradaTarot, elegirTarot, verCarta, guardarDatos, revelarCartaDelDia, tirarMonedas, partirGalleta, sacarRunas, agitarBola, mayaTab, verKin, buscarKin,
+        tiradaTarot, elegirTarot, verCarta, guardarDatos, revelarCartaDelDia, tirarMonedas, partirGalleta, sacarRunas, agitarBola, mayaTab, verKin, buscarKin, astroTab, _cielo: cieloHoy,
         _kinDe: (iso) => { D = window.ORACULOS_DATOS; return kinDe(iso); }, _nombreKin: (k) => { D = window.ORACULOS_DATOS; return nombreKin(k); }, _oraculoKin: oraculoKin, _f13: fecha13Lunas,
         // Para pruebas: dibujo de una carta suelta.
         _svgCarta: svgCarta,

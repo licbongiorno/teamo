@@ -340,3 +340,65 @@ Object.assign(window.ORACULOS_DATOS, {
     plasmas: ['Dali', 'Seli', 'Gamma', 'Kali', 'Alfa', 'Limi', 'Silio'],
     castillos: [['Rojo del Este', 'del Girar', 'el nacimiento'], ['Blanco del Norte', 'del Cruzar', 'la muerte y el renacer'], ['Azul del Oeste', 'del Quemar', 'la transformación'], ['Amarillo del Sur', 'del Dar', 'la maduración'], ['Verde Central', 'del Encantamiento', 'la sincronización']],
 });
+
+// ---------- Astrología: cartas natales (datos de grupovenus, zodíaco tropical) ----------
+// Cada planeta: [signo (0 = Aries … 11 = Piscis), grados, minutos, casa]
+Object.assign(window.ORACULOS_DATOS, {
+    cartas: {
+        nico: {
+            lugar: 'Córdoba', fecha: '4/1/1985', hora: '20:15',
+            p: { sol: [9, 14, 33, 7], luna: [2, 18, 34, 11], mercurio: [8, 21, 49, 6], venus: [11, 0, 46, 8], marte: [11, 8, 10, 8], jupiter: [9, 22, 22, 7], saturno: [7, 25, 6, 4], urano: [8, 15, 35, 5], neptuno: [9, 1, 37, 6], pluton: [7, 4, 26, 4], nodo: [1, 26, 34, 10], asc: [3, 13, 4, 1], mc: [1, 1, 12, 10] },
+            resumen: 'Sol en Capricornio en la casa 7, junto a Júpiter: alguien que se construye a través del vínculo, serio en el amor, protector y con ganas de armar algo que dure. La Luna en Géminis le pide charla, humor y novedad para sentirse bien. Venus y Marte en Piscis, en la casa 8, hablan de un amor romántico, intenso y muy entregado, que busca fundirse con el otro. El Ascendente en Cáncer lo muestra tierno, familiero y cuidador.',
+        },
+        carito: {
+            lugar: 'Quilmes', fecha: '3/7/1984', hora: '08:00',
+            p: { sol: [3, 11, 41, 1], luna: [5, 9, 21, 2], mercurio: [3, 23, 36, 1], venus: [3, 16, 30, 1], marte: [7, 12, 55, 4], jupiter: [9, 7, 35, 6], saturno: [7, 9, 46, 4], urano: [8, 10, 21, 5], neptuno: [8, 29, 43, 6], pluton: [6, 29, 19, 3], nodo: [2, 6, 3, 11], asc: [3, 10, 19, 1], mc: [1, 0, 29, 10] },
+            resumen: 'Sol, Mercurio, Venus y Ascendente en Cáncer, todos en la casa 1: Cáncer total. Sensible, intuitiva, protectora, con una memoria emocional enorme y un amor que se nota en cada detalle. Lo que siente se le ve en la cara. La Luna en Virgo la hace cuidar con hechos concretos: ordenar, ayudar, estar en lo práctico. Marte y Saturno en Escorpio, en la casa 4, le dan una fuerza profunda y leal, de raíces fuertes y emociones intensas que no muestra a cualquiera.',
+        },
+    },
+    // Lo más fuerte de la sinastría (escrito a mano para ustedes).
+    sinastriaDestacada: [
+        ['☉ ☍ AC', 'El Sol de Nico sobre el Descendente de Carito', 'El Descendente es el punto de la pareja. Que el Sol de Nico esté ahí es una de las marcas más clásicas de "esta es la persona": Carito ve en Nico exactamente lo que busca en un compañero.'],
+        ['☉ ☌ AC', 'El Sol de Carito sobre el Ascendente de Nico', 'Carito ilumina la forma de ser de Nico. Nico se siente visto, y con ella se anima a mostrarse tal cual es.'],
+        ['☉ ☍ ☉', 'Sol en Cáncer y Sol en Capricornio, opuestos', 'El eje de la casa y el mundo: Carito pone el nido y el corazón, Nico la estructura y el techo. Son polos que se atraen y se completan: juntos arman un hogar.'],
+        ['AC = AC', 'Los dos tienen Ascendente en Cáncer y Medio Cielo en Tauro', 'Miran la vida desde el mismo lugar: la familia, el cuidado, la seguridad y las cosas simples y lindas. Tienen el mismo "estilo" para encarar el mundo.'],
+        ['♀ ☍ ☉', 'La Venus de Carito frente al Sol de Nico', 'Un aspecto de atracción y de cariño: el amor de Carito apunta directo a quien Nico es en esencia.'],
+        ['♂ △ ♂', 'Marte en Escorpio y Marte en Piscis, en trígono', 'Los dos Martes en agua y en armonía: la pasión fluye, el deseo se entiende sin palabras y pelearse dura poco.'],
+    ],
+    astroSignos: [
+        // [nombre, glifo, elemento, modalidad, como Sol, como Luna, como Ascendente]
+        ['Aries', '♈', 'fuego', 'cardinal', 'Valiente, directo, con ganas de arrancar cosas.', 'Necesita acción y libertad; se enoja rápido y se le pasa rápido.', 'Se presenta con energía y espontaneidad.'],
+        ['Tauro', '♉', 'tierra', 'fijo', 'Estable, sensual, constante y leal.', 'Necesita calma, rutina, buena comida y abrazos.', 'Transmite paz, tranquilidad y buen gusto.'],
+        ['Géminis', '♊', 'aire', 'mutable', 'Curioso, charlatán, ingenioso y versátil.', 'Necesita hablar, reírse y aprender algo nuevo cada día.', 'Se muestra simpático, rápido y conversador.'],
+        ['Cáncer', '♋', 'agua', 'cardinal', 'Sensible, protector, familiero y muy intuitivo.', 'Necesita sentirse en casa, cuidado y querido.', 'Se muestra tierno, cálido y cuidador.'],
+        ['Leo', '♌', 'fuego', 'fijo', 'Generoso, creativo, con corazón grande y ganas de brillar.', 'Necesita sentirse admirado y que le demuestren el amor.', 'Entra a un lugar y se nota.'],
+        ['Virgo', '♍', 'tierra', 'mutable', 'Detallista, útil, trabajador y servicial.', 'Necesita orden y sentirse útil; cuida con hechos.', 'Se muestra prolijo, atento y discreto.'],
+        ['Libra', '♎', 'aire', 'cardinal', 'Encantador, justo, romántico, busca la armonía.', 'Necesita paz, belleza y compañía.', 'Se muestra amable, elegante y diplomático.'],
+        ['Escorpio', '♏', 'agua', 'fijo', 'Intenso, profundo, magnético y leal.', 'Siente todo con intensidad; necesita confianza total.', 'Se muestra misterioso y magnético.'],
+        ['Sagitario', '♐', 'fuego', 'mutable', 'Optimista, aventurero, filósofo y libre.', 'Necesita libertad, viajes y horizonte.', 'Se muestra alegre, franco y entusiasta.'],
+        ['Capricornio', '♑', 'tierra', 'cardinal', 'Responsable, ambicioso, paciente y constructor.', 'Necesita seguridad y metas claras; cuida en silencio.', 'Se muestra serio, maduro y confiable.'],
+        ['Acuario', '♒', 'aire', 'fijo', 'Original, libre, amigo de sus amigos.', 'Necesita espacio y que respeten su manera de ser.', 'Se muestra distinto, abierto y moderno.'],
+        ['Piscis', '♓', 'agua', 'mutable', 'Soñador, compasivo, artista y muy sensible.', 'Necesita fantasía, música y conexión espiritual.', 'Se muestra dulce, suave y empático.'],
+    ],
+    // [nombre, glifo, qué representa]
+    astroPlanetas: {
+        sol: ['Sol', '☉', 'la esencia y la identidad'], luna: ['Luna', '☽', 'las emociones y lo que necesita para sentirse bien'],
+        mercurio: ['Mercurio', '☿', 'la mente y la forma de comunicarse'], venus: ['Venus', '♀', 'el amor, el placer y lo que le gusta'],
+        marte: ['Marte', '♂', 'el deseo, la energía y la forma de actuar'], jupiter: ['Júpiter', '♃', 'la suerte y dónde crece'],
+        saturno: ['Saturno', '♄', 'las responsabilidades y lo que construye con tiempo'], urano: ['Urano', '♅', 'los cambios y la originalidad'],
+        neptuno: ['Neptuno', '♆', 'los sueños y la inspiración'], pluton: ['Plutón', '♇', 'las transformaciones profundas'],
+        nodo: ['Nodo Norte', '☊', 'el camino de crecimiento de esta vida'], asc: ['Ascendente', 'AC', 'cómo se muestra y cómo lo ven'], mc: ['Medio Cielo', 'MC', 'la vocación y las metas'],
+    },
+    astroCasas: ['la personalidad y el cuerpo', 'el dinero y lo que valora', 'la comunicación, los hermanos y el barrio', 'el hogar, la familia y las raíces',
+        'el amor, la creatividad y el juego', 'el trabajo diario y la salud', 'la pareja y los vínculos', 'la intimidad y las transformaciones',
+        'los viajes y las creencias', 'la carrera y las metas', 'los amigos y los proyectos', 'el mundo interior y lo espiritual'],
+    // [nombre, glifo, ángulo, orbe, armónico, frase]
+    astroAspectos: [
+        ['conjunción', '☌', 0, 9, 0, 'se funden: energía potente y unida'],
+        ['sextil', '⚹', 60, 5, 1, 'se ayudan: una oportunidad fácil de aprovechar'],
+        ['cuadratura', '□', 90, 8, -1, 'se desafían: chispa, roce y crecimiento'],
+        ['trígono', '△', 120, 8, 1, 'fluyen: armonía natural, sin esfuerzo'],
+        ['oposición', '☍', 180, 8, -0.5, 'se atraen como polos: se completan y se equilibran'],
+    ],
+    fasesLuna: ['Luna nueva 🌑', 'Luna creciente 🌒', 'Cuarto creciente 🌓', 'Gibosa creciente 🌔', 'Luna llena 🌕', 'Gibosa menguante 🌖', 'Cuarto menguante 🌗', 'Luna menguante 🌘'],
+});

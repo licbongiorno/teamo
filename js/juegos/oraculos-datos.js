@@ -447,3 +447,15 @@ Object.assign(window.ORACULOS_DATOS, {
     },
     anioRata2026: 'El 2026 es año del Caballo de Fuego, y el Caballo es el opuesto de la Rata: en astrología china se dice que la Rata "choca con el Tai Sui". Es un año de movimiento y cambios, de esos que sacuden la rutina. El consejo: no forzar nada, cuidarse el uno al otro, ahorrar energía y apoyarse en la pareja. Lo bueno es que son dos Ratas: juntas se cuidan las espaldas como nadie.',
 });
+
+// ---------- Numerología ampliada ----------
+Object.assign(window.ORACULOS_DATOS, {
+    anioPersonal: {
+        1: 'Año de comienzos: sembrar, animarse a lo nuevo, arrancar proyectos.', 2: 'Año de la pareja y la paciencia: cooperar, escuchar, cuidar los vínculos.',
+        3: 'Año de alegría y expresión: crear, salir, comunicar, disfrutar.', 4: 'Año de construir: trabajo, orden, bases sólidas para lo que viene.',
+        5: 'Año de cambios y libertad: viajes, movimiento, sorpresas.', 6: 'Año del hogar y el amor: familia, compromiso, cuidar y dejarse cuidar.',
+        7: 'Año de mirar hacia adentro: estudiar, descansar, conectar con lo espiritual.', 8: 'Año de cosecha: logros, dinero, reconocimiento por el esfuerzo.',
+        9: 'Año de cierre: soltar, agradecer y hacer lugar para un ciclo nuevo.', 11: 'Año maestro de intuición e inspiración: confiá en lo que sentís.',
+        22: 'Año maestro para construir algo grande y duradero.',
+    },
+});

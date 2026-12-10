@@ -21,7 +21,7 @@ const JUEGOS_QUE_USAN_BASE_TURNOS = ['tatetigigante', 'dosmil', 'giro', 'rompeca
 // Versión de caché: sumale 1 cada vez que se actualicen archivos de
 // juegos y el navegador/Vercel puedan estar sirviendo una copia vieja
 // en caché. Cambiar este número fuerza a descargar la versión nueva.
-const VERSION_CACHE = 109;
+const VERSION_CACHE = 110;
 
 function scriptsNecesariosPara(juegoId) {
     // 'estadisticas' no es un juego del catálogo: su script (js/estadisticas.js)

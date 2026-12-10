@@ -20,11 +20,13 @@ window.CATEGORIAS = [
     { id: 'conexion',     nombre: 'Conexión',     icono: '💬', iconoSvg: 'icono-chat',      color: '#c9b6ff', desc: 'Para conocerse mejor, preguntarse cosas y comparar qué tanto coinciden.' },
     { id: 'reflexion',    nombre: 'Reflexión',    icono: '🌙', iconoSvg: 'icono-luna',      color: '#a8edea', desc: 'Preguntas más profundas, para pensar y compartir lo que sienten.' },
     { id: 'oraculos',     nombre: 'Oráculos',     icono: '🔮', iconoSvg: 'icono-bola-cristal', color: '#e0b453', desc: 'Tarot, carta natal, astrología védica y china, calendario maya, biorritmos, signos, numerología, I Ching, runas, galletas y la bola mágica: pregúntenle al universo.' },
+    { id: 'laboratorio', nombre: 'Laboratorio', icono: '🧪', iconoSvg: 'icono-chat', color: '#9fe3cf', desc: 'No es un juego: un espacio para hablar los temas difíciles con Comunicación No Violenta, escucharse de verdad y llegar a acuerdos.' },
     { id: 'cuidado',          nombre: 'Cuidado Compartido', icono: '🌱', iconoSvg: 'icono-brote',    color: '#b8e8c9', desc: 'Algo que van armando o cuidando de a poco, sin apuro: no hace falta estar los dos a la vez.' },
 ];
 
 window.JUEGOS = [
     // ---- ORÁCULOS (js/juegos/oraculos.js) ----
+    { id:'laboratorio', nombre:'Laboratorio de Conversaciones', icono:'🧪', iconoSvg:'icono-chat', categoria:'laboratorio', disponible:true, nuevo:true, descripcion:'Preparar lo que querés decir con CNV, hablar por turnos escuchándose de verdad, pausas y acuerdos.' },
     { id:'tarot', nombre:'Tarot', icono:'🔮', iconoSvg:'icono-bola-cristal', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Los 22 arcanos mayores: elegí del abanico y descubrí tu tirada (también de a dos).' },
     { id:'astrologia', nombre:'Carta Natal', icono:'🪐', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Las cartas natales de los dos, su sinastría y el cielo de hoy.' },
     { id:'chino', nombre:'Horóscopo Chino', icono:'🧧', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Su animal, sus cuatro pilares, el calendario chino de hoy y el año que viene.' },

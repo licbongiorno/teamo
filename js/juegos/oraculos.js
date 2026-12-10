@@ -7,8 +7,8 @@
     // Los textos (oraculos-datos.js) se bajan en paralelo con este archivo:
     // se toman recién al abrir un oráculo.
     let D = window.ORACULOS_DATOS;
-    const ICONOS = { tarot: '🔮', cartadeldia: '🌅', signos: '♌', numerologia: '🔢', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱', maya: '🌀', astrologia: '🪐', chino: '🧧', vedica: '🕉️', biorritmo: '〰️', arcanos: '🃏', arboles: '🌳' };
-    const NOMBRES = { tarot: 'Tarot', cartadeldia: 'Carta del día', signos: 'Signos', numerologia: 'Numerología', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica', maya: 'Calendario maya', astrologia: 'Carta natal', chino: 'Horóscopo chino', vedica: 'Astrología védica', biorritmo: 'Biorritmos', arcanos: 'Arcanos de nacimiento', arboles: 'Árbol y tótem' };
+    const ICONOS = { tarot: '🔮', cartadeldia: '🌅', signos: '♌', numerologia: '🔢', iching: '☯️', galleta: '🥠', runas: 'ᚱ', bolamagica: '🎱', maya: '🌀', astrologia: '🪐', chino: '🧧', vedica: '🕉️', biorritmo: '〰️', arcanos: '🃏', arboles: '🌳', lenormand: '🍀', fengshui: '🧭' };
+    const NOMBRES = { tarot: 'Tarot', cartadeldia: 'Carta del día', signos: 'Signos', numerologia: 'Numerología', iching: 'I Ching', galleta: 'Galleta', runas: 'Runas', bolamagica: 'Bola mágica', maya: 'Calendario maya', astrologia: 'Carta natal', chino: 'Horóscopo chino', vedica: 'Astrología védica', biorritmo: 'Biorritmos', arcanos: 'Arcanos de nacimiento', arboles: 'Árbol y tótem', lenormand: 'Lenormand', fengshui: 'Feng shui' };
 
     const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const azar = (n) => Math.floor(Math.random() * n);
@@ -27,7 +27,7 @@
         D = window.ORACULOS_DATOS;
         if (!document.getElementById('css-oraculos')) {
             const l = document.createElement('link');
-            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=7';
+            l.id = 'css-oraculos'; l.rel = 'stylesheet'; l.href = 'css/oraculos.css?v=8';
             document.head.appendChild(l);
         }
         if (!document.getElementById('or-defs')) {

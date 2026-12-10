@@ -16,12 +16,12 @@ const JUEGOS_QUE_USAN_ARCADE_COMUN = ['burbujas', 'bombas', 'pinatas', 'carrerag
 
 // Juegos nuevos armados sobre js/juegos/base-turnos.js (listos, turnos,
 // fin de partida, revancha, compu).
-const JUEGOS_QUE_USAN_BASE_TURNOS = ['gomoku', 'mancala', 'serpientes', 'parchis', 'domino', 'backgammon', 'guerra', 'blackjack', 'poker', 'codigo', 'onda', 'mente', 'palabradia', 'rosco', 'sopa', 'laberinto', 'cocina', 'faros', 'damaschinas', 'quoridor', 'cifras', 'encadenadas', 'exquisito', 'mastermind', 'hex', 'fosforos', 'chancho', 'sieteymedio', 'pescar', 'historia', 'emojipelis', 'tabu', 'aventura', 'hockey', 'motos', 'bombitas', 'fuegoagua', 'autitos', 'voley', 'snake2', 'pongcoop', 'tanques', 'pescavivo', 'obstaculos', 'futbolcabezas', 'pingpongvivo', 'natacion'];
+const JUEGOS_QUE_USAN_BASE_TURNOS = ['palabrascruzadas', 'rummyfichas', 'tatetigigante', 'dosmil', 'giro', 'rompecabezas', 'gomoku', 'mancala', 'serpientes', 'parchis', 'domino', 'backgammon', 'guerra', 'blackjack', 'poker', 'codigo', 'onda', 'mente', 'palabradia', 'rosco', 'sopa', 'laberinto', 'cocina', 'faros', 'damaschinas', 'quoridor', 'cifras', 'encadenadas', 'exquisito', 'mastermind', 'hex', 'fosforos', 'chancho', 'sieteymedio', 'pescar', 'historia', 'emojipelis', 'tabu', 'aventura', 'hockey', 'motos', 'bombitas', 'fuegoagua', 'autitos', 'voley', 'snake2', 'pongcoop', 'tanques', 'pescavivo', 'obstaculos', 'futbolcabezas', 'pingpongvivo', 'natacion'];
 
 // Versión de caché: sumale 1 cada vez que se actualicen archivos de
 // juegos y el navegador/Vercel puedan estar sirviendo una copia vieja
 // en caché. Cambiar este número fuerza a descargar la versión nueva.
-const VERSION_CACHE = 108;
+const VERSION_CACHE = 111;
 
 function scriptsNecesariosPara(juegoId) {
     // 'estadisticas' no es un juego del catálogo: su script (js/estadisticas.js)
@@ -56,7 +56,7 @@ function scriptsNecesariosPara(juegoId) {
         return [...mv, propio];
     }
     // Los cinco oráculos comparten un solo motor y un archivo de textos.
-    if (['tarot', 'cartadeldia', 'signos', 'numerologia', 'iching', 'galleta', 'runas', 'bolamagica', 'maya', 'astrologia', 'chino', 'vedica', 'biorritmo', 'arcanos', 'arboles'].includes(juegoId)) {
+    if (['tarot', 'cartadeldia', 'signos', 'numerologia', 'iching', 'galleta', 'runas', 'bolamagica', 'maya', 'astrologia', 'chino', 'vedica', 'biorritmo', 'arcanos', 'arboles', 'lenormand', 'fengshui'].includes(juegoId)) {
         return [`js/juegos/oraculos-datos.js?v=${VERSION_CACHE}`, `js/juegos/oraculos.js?v=${VERSION_CACHE}`, `js/juegos/oraculos-mas.js?v=${VERSION_CACHE}`];
     }
     if (juegoId === 'anagramas') {

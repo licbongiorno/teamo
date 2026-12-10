@@ -20,18 +20,22 @@ window.CATEGORIAS = [
     { id: 'conexion',     nombre: 'Conexión',     icono: '💬', iconoSvg: 'icono-chat',      color: '#c9b6ff', desc: 'Para conocerse mejor, preguntarse cosas y comparar qué tanto coinciden.' },
     { id: 'reflexion',    nombre: 'Reflexión',    icono: '🌙', iconoSvg: 'icono-luna',      color: '#a8edea', desc: 'Preguntas más profundas, para pensar y compartir lo que sienten.' },
     { id: 'oraculos',     nombre: 'Oráculos',     icono: '🔮', iconoSvg: 'icono-bola-cristal', color: '#e0b453', desc: 'Tarot, carta natal, astrología védica y china, calendario maya, biorritmos, signos, numerología, I Ching, runas, galletas y la bola mágica: pregúntenle al universo.' },
+    { id: 'laboratorio', nombre: 'Laboratorio', icono: '🧪', iconoSvg: 'icono-chat', color: '#9fe3cf', desc: 'No es un juego: un espacio para hablar los temas difíciles con Comunicación No Violenta, escucharse de verdad y llegar a acuerdos.' },
     { id: 'cuidado',          nombre: 'Cuidado Compartido', icono: '🌱', iconoSvg: 'icono-brote',    color: '#b8e8c9', desc: 'Algo que van armando o cuidando de a poco, sin apuro: no hace falta estar los dos a la vez.' },
 ];
 
 window.JUEGOS = [
     // ---- ORÁCULOS (js/juegos/oraculos.js) ----
+    { id:'laboratorio', nombre:'Laboratorio de Conversaciones', icono:'🧪', iconoSvg:'icono-chat', categoria:'laboratorio', disponible:true, nuevo:true, descripcion:'Preparar lo que querés decir con CNV, hablar por turnos escuchándose de verdad, pausas y acuerdos.' },
     { id:'tarot', nombre:'Tarot', icono:'🔮', iconoSvg:'icono-bola-cristal', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Los 22 arcanos mayores: elegí del abanico y descubrí tu tirada (también de a dos).' },
     { id:'astrologia', nombre:'Carta Natal', icono:'🪐', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Las cartas natales de los dos, su sinastría y el cielo de hoy.' },
     { id:'chino', nombre:'Horóscopo Chino', icono:'🧧', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Su animal, sus cuatro pilares, el calendario chino de hoy y el año que viene.' },
     { id:'vedica', nombre:'Astrología Védica', icono:'🕉️', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Jyotish: sus cartas siderales, sus nakshatras y su compatibilidad.' },
     { id:'arcanos', nombre:'Arcanos de Nacimiento', icono:'🃏', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Las cartas del tarot de cada uno, la de la pareja y la del año.' },
     { id:'biorritmo', nombre:'Biorritmos', icono:'〰️', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Sus ciclos físico, emocional e intelectual, día a día y juntos.' },
-    { id:'arboles', nombre:'Árbol y Tótem', icono:'🌳', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Su árbol celta y su animal de la rueda medicinal.' },
+    { id:'arboles', nombre:'Árbol y Tótem', icono:'🌳', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Su árbol celta, la luna y el ogham de los druidas, su tótem y clan de la rueda medicinal y la Rueda del Año.' },
+    { id:'lenormand', nombre:'Lenormand', icono:'🍀', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Las 36 cartas que se leen como una frase: tirada de tres o de ustedes dos.' },
+    { id:'fengshui', nombre:'Feng Shui', icono:'🧭', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Su número Kua, las direcciones que les hacen bien y el rincón del amor.' },
     { id:'maya', nombre:'Calendario Maya', icono:'🌀', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Sus kines, la energía del día, el Tzolkin y las 13 lunas.' },
     { id:'cartadeldia', nombre:'Carta del Día', icono:'🌅', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Una carta de tarot para cada uno, distinta cada día. ¿Qué le tocó al otro?' },
     { id:'signos', nombre:'Signos', icono:'♌', categoria:'oraculos', disponible:true, nuevo:true, descripcion:'Compatibilidad astral de los dos y el horóscopo de hoy.' },
@@ -49,6 +53,10 @@ window.JUEGOS = [
     { id:'tateti',     nombre:'Ta-Te-Ti Infinito',   icono:'❌', iconoSvg:'icono-grilla-equis', categoria:'clasicos',    disponible:true, descripcion:'Tres en línea, pero cada jugador sólo tiene 3 marcas activas.' },
     { id:'conecta4',   nombre:'Conecta 4',            icono:'🔴', iconoSvg:'icono-cuatro-en-linea', categoria:'clasicos',    disponible:true, descripcion:'El clásico de las fichas que caen, a 4 en línea.' },
     { id:'escoba',     nombre:'Escoba de 15',        icono:'🧹', iconoSvg:'icono-escoba', categoria:'clasicos',    disponible:true, descripcion:'Cartas españolas: sumá 15 y levantá la mesa.' },
+    { id:'tatetigigante', nombre:'Ta-Te-Ti Gigante', icono:'#️⃣', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Nueve ta-te-tis en uno: donde jugás decide dónde juega el otro.' },
+    { id:'giro', nombre:'Giro', icono:'🌀', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Cinco en línea en un tablero cuyos cuadrantes giran después de cada jugada.' },
+    { id:'palabrascruzadas', nombre:'Palabras Cruzadas', icono:'🔤', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Armá palabras con tus fichas de letras sobre un tablero con casillas de premio.' },
+    { id:'rummyfichas', nombre:'Rummy de Fichas', icono:'🀄', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Escaleras y grupos de fichas numeradas: reacomodá la mesa y quedate sin fichas primero.' },
     { id:'gomoku', nombre:'Gomoku', icono:'⚫', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Cinco en línea en un tablero grande: armá 5 seguidas antes que el otro.' },
     { id:'mancala', nombre:'Mancala', icono:'🌰', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Sembrá semillas de pozo en pozo y llená tu granero.' },
     { id:'serpientes', nombre:'Serpientes y Escaleras', icono:'🐍', categoria:'clasicos', disponible:true, nuevo:true, descripcion:'Tirá el dado: las escaleras te suben, las serpientes te bajan. ¡A llegar al 100!' },
@@ -219,6 +227,8 @@ window.JUEGOS = [
     { id:'laberinto', nombre:'Laberinto a Ciegas', icono:'🧭', categoria:'cooperativosvivo', disponible:true, nuevo:true, descripcion:'Uno ve las paredes, el otro mueve la ficha a ciegas. Guíense para salir juntos.' },
     { id:'cocina', nombre:'Cocina de a Dos', icono:'👩‍🍳', categoria:'cooperativosvivo', disponible:true, nuevo:true, descripcion:'Cada uno tiene la mitad de los ingredientes: armen los pedidos juntos antes de que se vayan los clientes.' },
     { id:'faros', nombre:'Faros', icono:'🗼', categoria:'cooperativosvivo', disponible:true, nuevo:true, descripcion:'Ven las cartas del otro pero no las propias. Con pistas, enciendan los faros en orden (tipo Hanabi).' },
+    { id:'dosmil', nombre:'2048 a Dúo', icono:'🔢', categoria:'competencia', disponible:true, nuevo:true, descripcion:'Un mismo tablero de 2048 por turnos: los puntos de cada unión son de quien la hizo.' },
+    { id:'rompecabezas', nombre:'Rompecabezas Carrera', icono:'🧩', categoria:'competencia', disponible:true, nuevo:true, descripcion:'El mismo rompecabezas deslizante para los dos: gana quien lo arma primero.' },
     { id:'sopa', nombre:'Sopa de Letras en Duelo', icono:'🔎', categoria:'competencia', disponible:true, nuevo:true, descripcion:'La misma sopa para los dos: el primero en encontrar las 8 palabras gana.' },
 ];
 
@@ -240,7 +250,7 @@ window.obtenerCategoria = function(categoriaId){
         equipo: L('pacman aventura laberinto cocina faros mente codigo onda emojipelis tabu historia exquisito pesca escaperoom sudoku multiverso'),
         corto: L('natacion futbolcabezas obstaculos fosforos chancho tateti ppt reflejos calculo trivia sopa palabradia cifras hockey motos mastermind astrofutbol'),
         // Los que tienen el botón 🤖 (js/compu.js: CEREBROS + CON_CEREBRO_DIFERIDO, más los que traen su propia compu).
-        compu: L('truco escoba chinchon uno ajedrez damas conecta4 tateti reversi generala mentiroso gomoku mancala serpientes parchis domino backgammon guerra blackjack poker damaschinas quoridor cifras mastermind hex fosforos chancho sieteymedio pescar voley hockey pongcoop snake2 futbolcabezas pingpongvivo natacion motos bombitas tanques autitos trivia astrofutbol multiverso'),
+        compu: L('rummyfichas tatetigigante giro dosmil truco escoba chinchon uno ajedrez damas conecta4 tateti reversi generala mentiroso gomoku mancala serpientes parchis domino backgammon guerra blackjack poker damaschinas quoridor cifras mastermind hex fosforos chancho sieteymedio pescar voley hockey pongcoop snake2 futbolcabezas pingpongvivo natacion motos bombitas tanques autitos trivia astrofutbol multiverso'),
     };
     const POR_CATEGORIA = { duelos: ['vivo'], rapidos: ['vivo', 'corto'], cooperativosvivo: ['equipo'], clasicos: ['turnos'], reflexion: ['charla'], conexion: ['charla'] };
     const cache = {};

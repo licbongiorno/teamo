@@ -140,3 +140,18 @@
 .lab-caja input[type=text] { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.25); color: inherit; font: inherit; font-size: 16px; }
 .lab-paso input[type=text] { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { .lab-ciclo-aro, .lab-resp-circulo { animation-duration: 0s; } }
+/* ----- Apego, escala ----- */
+.lab-apego-item { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-size: 0.86rem; }
+.lab-escala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.lab-escala button { min-height: 40px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.lab-escala button.activa { background: linear-gradient(180deg, #9fe3cf, #5fb8a1); color: #0f2a24; border-color: transparent; }
+.lab-apego-mapa { position: relative; width: 100%; max-width: 320px; aspect-ratio: 1; margin: 8px auto 18px; border-radius: 18px; overflow: visible;
+    background: linear-gradient(90deg, rgba(120, 200, 255, 0.14) 50%, rgba(183, 166, 255, 0.16) 50%) top / 100% 50% no-repeat, linear-gradient(90deg, rgba(125, 255, 178, 0.14) 50%, rgba(255, 211, 107, 0.14) 50%) bottom / 100% 50% no-repeat; border: 1px solid rgba(255, 255, 255, 0.15); }
+.lab-apego-mapa .q { position: absolute; font-size: 0.74rem; font-weight: 700; opacity: 0.85; }
+.lab-apego-mapa .q1 { top: 8px; left: 10px; } .lab-apego-mapa .q2 { top: 8px; right: 10px; } .lab-apego-mapa .q3 { bottom: 8px; left: 10px; } .lab-apego-mapa .q4 { bottom: 8px; right: 10px; }
+.lab-apego-mapa .eje { position: absolute; font-size: 0.62rem; opacity: 0.6; }
+.lab-apego-mapa .ejey { left: -4px; top: 50%; transform: translateX(-50%) rotate(-90deg); } .lab-apego-mapa .ejex { bottom: -16px; left: 50%; transform: translateX(-50%); }
+.lab-apego-pt { position: absolute; width: 18px; height: 18px; margin: 0 0 -9px -9px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.6); animation: lab-latido 0.6s; }
+.lab-apego-pt.yo { background: #9fe3cf; } .lab-apego-pt.otro { background: #ffd1dc; }
+.lab-apego-pt span { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
+.lab-msg.t-disculpa { border-left: 3px solid #b7e3ff; }

@@ -79,9 +79,40 @@
     // DBT: niveles de validación (Linehan), para ayudar al que escucha.
     const VALIDAR = ['Con lo que viviste, tiene sentido que…', 'Cualquiera en tu lugar se sentiría…', 'Me doy cuenta de que para vos esto es importante porque…', 'Entiendo que te dolió que…', 'Yo también me sentiría así si…'];
     const APRECIO_INICIOS = ['Gracias por…', 'Me encantó cuando…', 'Admiro de vos…', 'Me sentí cuidado/a cuando…', 'Me hace feliz que…'];
+    // Apego (inspirado en las escalas de apego adulto): [texto, eje] A = ansiedad, V = evitación
+    const APEGO_ITEMS = [
+        ['Me preocupa que no me quieras tanto como yo a vos.', 'A'], ['Me cuesta contar lo que siento.', 'V'],
+        ['Cuando tardás en contestar, me imagino lo peor.', 'A'], ['Cuando las cosas se ponen muy cercanas, necesito espacio.', 'V'],
+        ['Necesito que me confirmes seguido que todo está bien.', 'A'], ['Prefiero resolver mis problemas solo/a.', 'V'],
+        ['Me da miedo que un día te vayas.', 'A'], ['Me incomoda depender de otra persona.', 'V'],
+        ['Me angustio mucho cuando estamos lejos.', 'A'], ['Cuando hay un conflicto, tiendo a cerrarme.', 'V'],
+        ['Si te enojás conmigo, siento que te puedo perder.', 'A'], ['Me cuesta pedir ayuda, aunque la necesite.', 'V'],
+    ];
+    const ESTILOS = {
+        seguro: ['🏡', 'Seguro', 'Te sentís cómodo/a con la cercanía y también con la distancia. Confiás en que el vínculo aguanta los conflictos.', 'Seguí siendo base firme: tu calma ayuda al otro a calmarse.', 'Presencia, honestidad y que se cumpla lo que se dice.'],
+        ansioso: ['🌊', 'Ansioso', 'Amás con intensidad y estás muy atento/a a las señales del otro. Cuando algo cambia, tu alarma se enciende rápido y buscás reconectar.', 'Cuando se te dispare la alarma, nombrala: "me asusté, ¿estamos bien?". Pedí en vez de reclamar.', 'Mensajes que tranquilicen, previsibilidad, que te avisen, palabras de amor dichas en voz alta.'],
+        evitativo: ['🏔️', 'Evitativo', 'Valorás mucho tu independencia. Cuando la emoción sube, tu forma de cuidarte es tomar distancia y resolverlo por dentro.', 'Avisá cuando necesitás espacio y decí cuándo volvés: así el otro no lo vive como abandono.', 'Espacio sin castigo, calma, que no te presionen a hablar ya.'],
+        temeroso: ['🌗', 'Temeroso', 'Querés cercanía y a la vez te da miedo. A veces buscás y a veces te alejás, y eso confunde (también a vos).', 'Ir despacio y poner en palabras las dos partes: "quiero estar cerca y me asusta".', 'Mucha paciencia, constancia y seguridad de que el otro no se va.'],
+    };
+    const estiloDe = (a, v) => a < 3 && v < 3 ? 'seguro' : a >= 3 && v < 3 ? 'ansioso' : a < 3 ? 'evitativo' : 'temeroso';
+    const PAR_APEGO = {
+        'ansioso|evitativo': 'La combinación más común y la más desafiante: cuando uno busca, el otro se aleja, y cuanto más se aleja, más busca el primero. No es falta de amor: son dos formas de cuidarse. La salida: el ansioso pide con calma y el evitativo avisa que vuelve. Miren "Nuestro ciclo".',
+        'ansioso|ansioso': 'Dos personas que necesitan mucha confirmación: cuando están bien, es intenso y hermoso; cuando hay miedo, se contagian. Turnense para ser el que calma.',
+        'evitativo|evitativo': 'Mucho respeto por el espacio del otro, pero cuidado con la distancia que se vuelve costumbre. Agenden momentos de cercanía.',
+        'seguro|seguro': 'Una base muy firme: pueden pelear sin miedo a perderse.',
+    };
+    const MANUAL_PREG = [
+        ['senial', '🚦 Cuando estoy mal se nota porque…', 'Ej: me quedo callado, contesto cortito'],
+        ['ayuda', '💚 Lo que me ayuda en esos momentos', 'Ej: un abrazo sin preguntas, que me dejes un rato y vuelvas'],
+        ['noayuda', '🚫 Lo que no me ayuda (aunque sea con buena intención)', 'Ej: que me digas que no es para tanto'],
+        ['sensible', '🩹 Mis temas sensibles', 'Cosas que me tocan más de lo que parece'],
+        ['carino', '🥰 Cómo me gusta recibir cariño', 'Ej: mensajes durante el día, que me cocines'],
+        ['recargo', '🔋 Lo que me recarga', 'Ej: dormir, caminar, ver amigos'],
+    ];
+    const DISCULPA_LENG = ['Que digas "lo siento"', 'Que te hagas cargo de lo que hiciste', 'Que hagas algo para reparar', 'Que me digas qué vas a cambiar', 'Que me pidas perdón y esperes mi respuesta'];
     const OPC = {
         'pensamiento.dist': DISTORSIONES.map((d) => d[0]), 'darse.cuerpo': CUERPO, 'dearman.obj': OBJETIVOS,
-        'pelea.sent': SENT_PLANO, 'pelea.cargo': CARGO, 'ciclo.hace': CICLO_HACE, 'ciclo.siente': CICLO_SIENTE, 'ciclo.necesita': CICLO_NECESITA,
+        'pelea.sent': SENT_PLANO, 'pelea.cargo': CARGO, 'ciclo.hace': CICLO_HACE, 'ciclo.siente': CICLO_SIENTE, 'ciclo.necesita': CICLO_NECESITA, 'manual.disculpa': DISCULPA_LENG,
     };
     const HERR = [
         { id: 'pensamiento', e: '🧠', n: 'Revisar un pensamiento', esc: 'Terapia cognitivo-conductual', m: 'antes', d: 'Separar lo que pasó de lo que te dijiste sobre eso. Muchas veces lo que más duele es la interpretación.', priv: true },
@@ -93,6 +124,9 @@
         { id: 'ciclo', e: '🔄', n: 'Nuestro ciclo', esc: 'Terapia focalizada en las emociones (EFT) y narrativa', m: 'cuidar', d: 'El problema no es el otro: es el baile en el que caen los dos. Pónganle nombre y salgan juntos.' },
         { id: 'aprecios', e: '💚', n: 'Aprecios 5 a 1', esc: 'Gottman', m: 'cuidar', d: 'Las parejas que funcionan tienen cinco gestos positivos por cada roce. Un muro para llenarlo.' },
         { id: 'semanal', e: '📅', n: 'Charla de la semana', esc: 'Gottman · el estado de la unión', m: 'cuidar', d: 'Diez minutos por semana: qué funcionó, qué aprecio, qué me pesó y qué necesito.' },
+        { id: 'disculpa', e: '🕊️', n: 'Pedir perdón de verdad', esc: 'Los cinco lenguajes de la disculpa', m: 'despues', d: 'Una disculpa que llega: lamentarlo, hacerse cargo, reparar, cambiar y pedir perdón.' },
+        { id: 'apego', e: '🧲', n: 'Nuestros estilos de apego', esc: 'Teoría del apego', m: 'cuidar', d: 'Cómo busca cercanía cada uno y cómo se protege cuando tiene miedo. Un test corto y la lectura de los dos.' },
+        { id: 'manual', e: '📘', n: 'Manual de uso', esc: 'Para conocerse', m: 'cuidar', d: 'Cómo se nota cuando estoy mal, qué me ayuda, qué no, y cómo me gusta que me pidan perdón.' },
         { id: 'diario', e: '📓', n: 'Mi diario', esc: 'Privado: solo lo ves vos', m: 'cuidar', d: 'Lo que guardaste de "Revisar un pensamiento" y "Me doy cuenta".', priv: true },
     ];
     const MOMENTOS = [['antes', '🌱 Antes de hablar'], ['momento', '🌊 En el momento'], ['despues', '🩹 Después'], ['cuidar', '💞 Para cuidarnos']];
@@ -128,7 +162,7 @@
     const htmlCoach = (av) => av.length ? av.map(([n, d]) => `<div class="lab-aviso"><b>${n}</b> ${esc(d)}</div>`).join('') : '<div class="lab-ok">✨ Se lee claro y sin juicios.</div>';
 
     // ---------------- Estado ----------------
-    const norm = (d) => ({ temas: d.temas || [], acuerdos: d.acuerdos || [], pausa: d.pausa || null, aprecios: d.aprecios || [], semanas: d.semanas || [], ciclo: d.ciclo || {} });
+    const norm = (d) => ({ temas: d.temas || [], acuerdos: d.acuerdos || [], pausa: d.pausa || null, aprecios: d.aprecios || [], semanas: d.semanas || [], ciclo: d.ciclo || {}, apego: d.apego || {}, manual: d.manual || {} });
     let E = norm({});
     let forzar = 0;
     let V = { tab: 'temas', tema: null, filtro: 'todos', paso: 0, herr: null, herrTema: null };
@@ -229,6 +263,7 @@
         if (!E.aprecios.some((a) => a.quien === yo() && Date.now() - a.ts < 864e5)) hoy.push(`<button class="lab-chip" onclick="lab.h('aprecios')">💚 Dejale un aprecio a ${esc(nombre(otro()))}</button>`);
         const nuevos = E.aprecios.filter((a) => a.quien === otro() && Date.now() - a.ts < 3 * 864e5 && !a.corazon).length;
         if (nuevos) hoy.push(`<button class="lab-chip" onclick="lab.h('aprecios')">💌 ${esc(nombre(otro()))} te dejó ${nuevos} aprecio${nuevos > 1 ? 's' : ''}</button>`);
+        if (!E.manual[yo()]) hoy.push(`<button class="lab-chip" onclick="lab.h('manual')">📘 Escribir tu manual de uso</button>`);
         if (!E.ciclo[yo()]) hoy.push(`<button class="lab-chip" onclick="lab.h('ciclo')">🔄 Completar "Nuestro ciclo"</button>`);
         return `${hoy.length ? `<div class="lab-hoy"><div class="lab-cat-tit">✨ Para hoy</div><div class="lab-grupo">${hoy.join('')}</div></div>` : ''}
             <div class="lab-filtros">${filtros.map(([id, t]) => `<button class="lab-chip ${V.filtro === id ? 'activa' : ''}" onclick="lab.filtro('${id}')">${t}</button>`).join('')}</div>
@@ -244,9 +279,9 @@
         return null;
     }
     function burbuja(m) {
-        const tipos = { plantea: '🗣️ Plantea', refleja: '🪞 Refleja', confirma: '💚 Confirma', aclara: '🔁 Aclara', responde: '🗣️ Responde', repara: '🩹 Reparación', nota: '📝 Nota', acuerdo: '🤝 Propone acuerdo', procesa: '🩹 Después de la pelea', sueno: '🌌 El sueño detrás' };
+        const tipos = { plantea: '🗣️ Plantea', refleja: '🪞 Refleja', confirma: '💚 Confirma', aclara: '🔁 Aclara', responde: '🗣️ Responde', repara: '🩹 Reparación', nota: '📝 Nota', acuerdo: '🤝 Propone acuerdo', procesa: '🩹 Después de la pelea', sueno: '🌌 El sueño detrás', disculpa: '🕊️ Pide perdón' };
         return `<div class="lab-msg ${m.quien === yo() ? 'mio' : 'suyo'} t-${m.tipo} ${Date.now() - m.ts < 4000 ? 'nuevo' : ''}"><div class="lab-msg-cab">${tipos[m.tipo] || ''} · ${esc(nombre(m.quien))} · ${hace(m.ts)}</div>
-            ${m.partes && m.partes.length ? m.partes.map(([k, v]) => `<div><b>${esc(k)}</b> ${esc(v)}</div>`).join('') : `<div>${esc(m.texto)}</div>`}</div>`;
+            ${m.partes && m.partes.length ? m.partes.map(([k, v]) => `<div>${k ? `<b>${esc(k)}</b> ` : ''}${esc(v)}</div>`).join('') : `<div>${esc(m.texto)}</div>`}</div>`;
     }
     function vistaTema() {
         const t = E.temas.find((x) => x.id === V.tema);
@@ -287,6 +322,7 @@
             <details class="lab-caja"><summary>🧰 Herramientas para este tema</summary><div class="lab-grupo">
                 <button class="lab-chip" onclick="lab.h('pelea', '${t.id}')">🩹 Procesar después de una pelea</button>
                 <button class="lab-chip" onclick="lab.h('sueno', '${t.id}')">🌌 El sueño detrás del conflicto</button>
+                <button class="lab-chip" onclick="lab.h('disculpa', '${t.id}')">🕊️ Pedir perdón</button>
                 <button class="lab-chip" onclick="lab.h('calma')">🆘 Bajar la intensidad</button>
                 <button class="lab-chip" onclick="lab.h('pensamiento')">🧠 Revisar lo que pienso</button></div></details>
             <details class="lab-caja"><summary>🩹 Frases de reparación</summary><div class="lab-reparar">${REPARACION.map((f, i) => `<button class="lab-chip" onclick="lab.reparar('${t.id}', ${i})">${esc(f)}</button>`).join('')}</div></details>
@@ -372,6 +408,13 @@
         return [s(b.D), s(b.E), s(b.A), s(b.R), n ? `Si no te sirve así, ${n}` : ''].filter(Boolean).join(' ');
     }
     const PREV = { dearman: mensajeDM };
+    function avisosDisculpa(b) {
+        const todo = ['lamento', 'cargo', 'reparar', 'cambio', 'pido'].map((k) => b[k] || '').join(' '), av = [];
+        if (/perd[oó]n si te|si te (ofend|molest|lastim)/i.test(todo)) av.push(['⚠️ "Perdón si…"', 'El "si" pone en duda que te hayan herido. Mejor: "perdón por…".']);
+        if (/que te hayas sentido|que lo hayas tomado/i.test(todo)) av.push(['⚠️ El problema no es que se haya sentido así', 'Hacete cargo de lo que hiciste, no de cómo lo tomó el otro.']);
+        if (/\bpero\b/i.test(todo)) av.push(['⚠️ "Pero"', 'Un "pero" en una disculpa la borra. Las explicaciones, después y si te las piden.']);
+        return av.map(([n, d]) => `<div class="lab-aviso"><b>${n}</b> ${esc(d)}</div>`).join('');
+    }
     function sugerirDist(t) { return DISTORSIONES.filter(([, , re]) => re && re.test(t || '')).map((d) => d[0]); }
 
     // ---------------- Herramientas: vistas ----------------
@@ -531,6 +574,47 @@
                 <div class="lab-cat-tit">Semana ${sem.split('-S')[1]}</div>${cuerpo}
                 ${viejas.length ? `<details class="lab-caja"><summary>🗓️ Semanas anteriores</summary>${viejas.map((s) => `<div class="lab-diario-item"><div class="texto-tenue">Semana ${s.semana.split('-S')[1]} · ${esc(nombre(s.quien))}</div>${ver(s.r)}</div>`).join('')}</details>` : ''}`;
         },
+        disculpa() {
+            const b = hb('disculpa');
+            const len = E.manual && E.manual[otro()] && E.manual[otro()].disculpa;
+            return `${info('Los cinco lenguajes de la disculpa (Gary Chapman y Jennifer Thomas): no todos necesitamos lo mismo para sentir que nos pidieron perdón de verdad. Una buena disculpa tiene las cinco partes.')}
+                ${len && len.length ? `<div class="lab-ok">💡 Según su "manual de uso", a ${esc(nombre(otro()))} le llega más: ${esc(len.join(', ').toLowerCase())}.</div>` : ''}
+                <div class="lab-paso">${selTema('disculpa')}</div>
+                <div class="lab-paso">${campoH('disculpa', 'lamento', '1️⃣ Expresar que lo lamentás', 'Ej: Lamento haberte hablado así el domingo.', 2)}
+                ${campoH('disculpa', 'cargo', '2️⃣ Hacerte cargo', 'Ej: Me equivoqué: estaba cansado y me la agarré con vos.', 2)}
+                ${campoH('disculpa', 'reparar', '3️⃣ Reparar', 'Ej: ¿Hay algo que pueda hacer para que te sientas mejor?', 2)}
+                ${campoH('disculpa', 'cambio', '4️⃣ Lo que vas a hacer distinto', 'Ej: La próxima vez te aviso que necesito un rato antes de hablar.', 2)}
+                ${campoH('disculpa', 'pido', '5️⃣ Pedir perdón', 'Ej: ¿Me perdonás?', 1)}
+                <div id="lab-disc-av">${avisosDisculpa(b)}</div></div>
+                <div class="texto-tenue lab-ayuda">Pedir perdón no obliga al otro a perdonar ya: dale su tiempo.</div>
+                <button class="lab-btn grande" onclick="lab.hEnviar('disculpa')">Mandarle mi disculpa a ${esc(nombre(otro()))}</button>`;
+        },
+        apego() {
+            const A = E.apego || {}, mio = A[yo()], suyo = A[otro()], b = hb('apego'), resp = b.r || {};
+            const punto = (q, x) => x ? `<div class="lab-apego-pt ${q === yo() ? 'yo' : 'otro'}" style="left:${((x.v - 1) / 4 * 100).toFixed(0)}%;bottom:${((x.a - 1) / 4 * 100).toFixed(0)}%"><span>${esc(nombre(q))}</span></div>` : '';
+            const ficha = (q, x) => { const S = ESTILOS[x.estilo]; return `<div class="lab-paso"><div class="lab-paso-tit">${S[0]} ${esc(nombre(q))}: ${S[1]}</div><div>${esc(S[2])}</div><div><b>Le hace bien:</b> ${esc(S[4])}</div>${q === yo() ? `<div class="lab-info">🌱 ${esc(S[3])}</div>` : ''}</div>`; };
+            const par = mio && suyo ? PAR_APEGO[[mio.estilo, suyo.estilo].sort().join('|')] || (mio.estilo === 'seguro' || suyo.estilo === 'seguro' ? 'Uno de los dos aporta una base segura: eso ayuda muchísimo a que el otro se calme y confíe. Con el tiempo, el apego se puede volver más seguro para los dos.' : 'Dos estilos distintos que pueden aprender del otro: hablen de qué necesita cada uno cuando se asusta.') : '';
+            const test = `<div class="lab-paso"><div class="lab-paso-tit">¿Cuánto te identificás? (1 nada · 5 mucho)</div>${APEGO_ITEMS.map(([t], i) => `<div class="lab-apego-item"><div>${esc(t)}</div><div class="lab-escala">${[1, 2, 3, 4, 5].map((n) => `<button class="${resp[i] === n ? 'activa' : ''}" onclick="lab.apegoResp(${i}, ${n})">${n}</button>`).join('')}</div></div>`).join('')}
+                <button class="lab-btn" onclick="lab.apegoGuardar()">Ver mi estilo (${Object.keys(resp).length}/${APEGO_ITEMS.length})</button></div>`;
+            return `${info('Según la teoría del apego (Bowlby, Hazan y Shaver), todos aprendimos de chicos una forma de buscar cercanía y de protegernos. En pareja se activa sobre todo cuando hay miedo. No es un diagnóstico ni una etiqueta: es un mapa para entenderse y puede cambiar.')}
+                ${mio || suyo ? `<div class="lab-apego-mapa"><span class="q q1">🌊 Ansioso</span><span class="q q2">🌗 Temeroso</span><span class="q q3">🏡 Seguro</span><span class="q q4">🏔️ Evitativo</span>${punto(yo(), mio)}${punto(otro(), suyo)}
+                    <span class="eje ejey">ansiedad ↑</span><span class="eje ejex">evitación →</span></div>` : ''}
+                ${mio ? ficha(yo(), mio) : ''}${suyo ? ficha(otro(), suyo) : mio ? `<div class="lab-espera">⏳ Cuando ${esc(nombre(otro()))} haga el suyo, aparece la lectura de los dos.</div>` : ''}
+                ${par ? `<div class="lab-paso"><div class="lab-paso-tit">💞 Ustedes dos</div><div>${esc(par)}</div></div>` : ''}
+                ${mio ? `<details class="lab-caja"><summary>🔁 Hacerlo de nuevo</summary>${test}</details>` : test}`;
+        },
+        manual() {
+            const M = E.manual || {}, b = hb('manual');
+            const ver = (q) => { const m = M[q]; if (!m) return `<div class="lab-espera">${esc(nombre(q))} todavía no completó su manual.</div>`;
+                return `<div class="lab-paso"><div class="lab-paso-tit">📘 Manual de ${esc(nombre(q))}</div>${MANUAL_PREG.map(([k, t]) => m[k] ? `<div><b>${t}</b><div>${esc(m[k])}</div></div>` : '').join('')}
+                    ${m.disculpa && m.disculpa.length ? `<div><b>🕊️ Cuando me piden perdón, lo que más me llega</b><div>${esc(m.disculpa.join(', '))}</div></div>` : ''}</div>`; };
+            return `${info('Un manual de instrucciones de cada uno: cómo darse cuenta de que el otro no está bien y qué le sirve en ese momento. Lo que a uno le sirve, al otro puede no servirle.')}
+                ${ver(otro())}${M[yo()] ? ver(yo()) : ''}
+                <details class="lab-caja" ${M[yo()] ? '' : 'open'}><summary>✏️ ${M[yo()] ? 'Editar mi manual' : 'Escribir mi manual'}</summary>
+                ${MANUAL_PREG.map(([k, t, ph]) => campoH('manual', k, t, ph, 2)).join('')}
+                <div class="lab-paso-tit">🕊️ Cuando me piden perdón, lo que más me llega es…</div>${chipsH('manual', 'disculpa', 2)}
+                <button class="lab-btn" onclick="lab.manualGuardar()">Guardar mi manual</button></details>`;
+        },
         diario() {
             const d = diario();
             const tit = { pensamiento: '🧠 Revisar un pensamiento', darse: '👁️ Me doy cuenta' };
@@ -568,6 +652,8 @@
                 <li><b>"Y" en vez de "pero":</b> el "pero" borra lo anterior.</li><li><b>Asuntos inconclusos:</b> lo que no se dijo sigue pesando. A veces ayuda escribirlo aunque no se mande.</li><li>Convertir las preguntas que son opiniones en afirmaciones: "¿no te parece que…?" → "a mí me gustaría…".</li></ul>`)}
             ${bloque('🔄 Terapia focalizada en las emociones (EFT)', `<div>Detrás de casi todas las peleas hay una pregunta de apego: <b>"¿Estás ahí para mí? ¿Te importo?"</b>. Cuando sentimos que no, uno suele perseguir (reclamar, insistir) y el otro alejarse (callar, cerrarse). Los dos movimientos son intentos de cuidar el vínculo, pero juntos arman un ciclo que se repite.</div>
                 <div class="texto-tenue">El enemigo es el ciclo, no el otro. Ponerle nombre (terapia narrativa) ayuda a enfrentarlo juntos.</div>`)}
+            ${bloque('🧲 Teoría del apego', `<div>Cómo aprendimos a buscar cercanía de chicos se reactiva en la pareja cuando hay miedo. <b>Seguro:</b> cómodo con la cercanía y la distancia. <b>Ansioso:</b> busca y necesita confirmación. <b>Evitativo:</b> se protege tomando distancia. <b>Temeroso:</b> quiere cercanía y le da miedo. No son etiquetas fijas: con un vínculo seguro, el apego se vuelve más seguro.</div>`)}
+            ${bloque('🕊️ Los cinco lenguajes de la disculpa', `<ol class="lab-lista"><li>Expresar arrepentimiento: "lo siento".</li><li>Aceptar la responsabilidad: "me equivoqué".</li><li>Reparar: "¿qué puedo hacer?".</li><li>Arrepentimiento genuino: "voy a cambiar esto".</li><li>Pedir perdón: "¿me perdonás?".</li></ol><div class="texto-tenue">A cada uno le llega más alguna. Pregúntense cuál.</div>`)}
             ${bloque('💚 Más de Gottman', `<ul class="lab-lista"><li><b>5 a 1:</b> cinco gestos positivos por cada roce.</li><li><b>Problemas perpetuos:</b> la mayoría de los conflictos no se resuelven; se aprenden a llevar con humor y cariño.</li>
                 <li><b>Sueños dentro del conflicto:</b> detrás de una postura rígida suele haber una historia o un sueño.</li><li><b>Después de una pelea:</b> hablarlo en calma, aceptar que hay dos realidades y hacerse cargo de la parte propia.</li><li><b>La charla semanal:</b> mirar cómo están antes de que se acumule.</li></ul>`)}
             <div class="texto-tenue lab-ayuda">Esto no reemplaza una terapia de pareja: si un tema se repite y los desborda, buscar a alguien de afuera también es cuidarse.</div>`;
@@ -603,6 +689,7 @@
             const b = hb(h); b[k] = v; hs(h, b);
             if (paso !== undefined) { const c = document.getElementById(`lab-h-${k}-coach`); if (c) c.innerHTML = String(v).trim() ? htmlCoach(coach(v, paso)) : ''; }
             if (PREV[h]) { const p = document.getElementById('lab-h-prev'); if (p) p.textContent = PREV[h](b); }
+            if (h === 'disculpa') { const d = document.getElementById('lab-disc-av'); if (d) d.innerHTML = avisosDisculpa(b); }
             if (h === 'pensamiento' && k === 'pens') { const s = document.getElementById('lab-h-sug'), sug = sugerirDist(v); if (s) s.innerHTML = sug.length ? `<div class="lab-aviso"><b>👀 Puede haber:</b> ${sug.join(', ')}</div>` : ''; }
         },
         ha(h, k, i, max) { const b = hb(h), v = OPC[h + '.' + k][i], s = new Set(b[k] || []); s.has(v) ? s.delete(v) : s.add(v); b[k] = [...s].slice(-max); hs(h, b); vib(6); render(); },
@@ -636,20 +723,39 @@
         },
         async hEnviar(h) {
             const b = hb(h), j = (x) => (x || []).join(', ');
-            const partes = (h === 'pelea'
+            const partes = (h === 'disculpa'
+                ? [['Lo lamento:', b.lamento], ['Me hago cargo:', b.cargo], ['Para reparar:', b.reparar], ['Voy a hacer distinto:', b.cambio], ['', b.pido]]
+                : h === 'pelea'
                 ? [['Lo que sentí:', j(b.sent)], ['Cómo lo viví:', b.real], ['Me tocó algo de antes:', b.gatillo], ['Me hago cargo de:', [j(b.cargo), b.cargoTxt].filter((x) => (x || '').trim()).join('. ')], ['Para la próxima yo puedo:', b.yoPuedo], ['Te pido:', b.pido]]
                 : [['Para mí significa:', b.sig], ['La historia detrás:', b.hist], ['Mi sueño:', b.sueno], ['Mi miedo:', b.miedo], ['No puedo negociar:', b.nucleo], ['Puedo ser flexible en:', b.flex]]).filter(([, v]) => (v || '').trim());
             if (!partes.length) { alert('Completá al menos una parte.'); return; }
-            const tipo = h === 'pelea' ? 'procesa' : 'sueno', destino = b.tema || V.herrTema;
+            const tipo = h === 'pelea' ? 'procesa' : h === 'disculpa' ? 'disculpa' : 'sueno', destino = b.tema || V.herrTema;
             if (destino && E.temas.some((t) => t.id === destino && t.estado !== 'guardado')) {
                 const ok = await aTema(destino, { tipo, partes, texto: '' });
                 if (!ok) return;
                 V.tab = 'temas'; V.tema = destino; V.herr = null;
             } else {
-                const id = await abrirTema({ titulo: (b.titulo || '').trim() || (h === 'pelea' ? 'Después de la pelea' : 'El sueño detrás'), categoria: 'comunicacion', partes, tipo, texto: '' });
+                const id = await abrirTema({ titulo: (b.titulo || '').trim() || (h === 'pelea' ? 'Después de la pelea' : h === 'disculpa' ? 'Te pido perdón' : 'El sueño detrás'), categoria: 'comunicacion', partes, tipo, texto: '' });
                 if (!id) return;
             }
             localStorage.removeItem('labH_' + h); V.herrTema = null; render();
+        },
+        apegoResp(i, n) { const b = hb('apego'); b.r = { ...(b.r || {}), [i]: n }; hs('apego', b); vib(5); render(); },
+        async apegoGuardar() {
+            const r = hb('apego').r || {};
+            if (Object.keys(r).length < APEGO_ITEMS.length) { alert('Respondé todas las frases.'); return; }
+            const prom = (eje) => { const v = APEGO_ITEMS.map((x, i) => [x[1], r[i]]).filter(([e]) => e === eje).map(([, n]) => n); return v.reduce((s, n) => s + n, 0) / v.length; };
+            const a = +prom('A').toFixed(2), v = +prom('V').toFixed(2);
+            const ok = await cambiar((d) => ({ apego: { ...d.apego, [yo()]: { a, v, estilo: estiloDe(a, v), ts: Date.now() } } }));
+            if (ok) { localStorage.removeItem('labH_apego'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        },
+        async manualGuardar() {
+            const b = hb('manual'), m = {};
+            MANUAL_PREG.forEach(([k]) => { if ((b[k] || '').trim()) m[k] = b[k].trim(); });
+            if (b.disculpa && b.disculpa.length) m.disculpa = b.disculpa;
+            if (!Object.keys(m).length) { alert('Completá al menos una parte.'); return; }
+            const ok = await cambiar((d) => ({ manual: { ...d.manual, [yo()]: m } }));
+            if (ok && window.sfx && window.sfx.acierto) window.sfx.acierto();
         },
         async cicloGuardar() {
             const b = hb('ciclo'), parte = { hace: b.hace || [], siente: b.siente || [], necesita: b.necesita || [] };
@@ -729,7 +835,7 @@
     function iniciar() {
         if (window._unsubLaboratorio) window._unsubLaboratorio();
         if (!document.getElementById('css-laboratorio')) {
-            const l = document.createElement('link'); l.id = 'css-laboratorio'; l.rel = 'stylesheet'; l.href = 'css/laboratorio.css?v=2';
+            const l = document.createElement('link'); l.id = 'css-laboratorio'; l.rel = 'stylesheet'; l.href = 'css/laboratorio.css?v=3';
             document.head.appendChild(l);
         }
         const unsub = window.onSnapshot(ref(), (s) => {

@@ -1,85 +1,132 @@
 /* ============================================================
-   intro-teamo.css — animación de entrada "Te amo" al abrir index.html.
-   Tapa todo (incluso el portón) unos segundos y después se desvanece.
-   La maneja js/intro-teamo.js.
+   intro-teamo.css — animación de entrada al abrir index.html.
+   Dos luces que se encuentran, un corazón de chispas, los planetas
+   del refugio y la puerta que se abre. La maneja js/intro-teamo.js.
    ============================================================ */
 .intro-teamo {
     position: fixed; inset: 0; z-index: 1000000;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: radial-gradient(ellipse 120% 80% at 50% 40%, #2a1630 0%, #180f1e 55%, #0b0812 100%);
     overflow: hidden; cursor: pointer;
+    perspective: 1400px;
     -webkit-tap-highlight-color: transparent;
-    transition: opacity 0.9s ease, transform 0.9s ease;
-}
-.intro-teamo.intro-saliendo { opacity: 0; transform: scale(1.08); pointer-events: none; }
-
-/* Corazón que se dibuja solo */
-.intro-corazon { width: clamp(110px, 34vw, 160px); height: auto; overflow: visible; }
-.intro-corazon path {
-    fill: transparent; stroke: #ff8fb8; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
-    stroke-dasharray: 260; stroke-dashoffset: 260;
-    filter: drop-shadow(0 0 6px rgba(255,143,184,0.7));
-    animation: intro-trazo 1.3s ease-in-out 0.2s forwards,
-               intro-relleno 0.6s ease 1.4s forwards,
-               intro-latido 1.1s ease-in-out 2s infinite;
-    transform-origin: 50% 55%; transform-box: fill-box;
-}
-@keyframes intro-trazo { to { stroke-dashoffset: 0; } }
-@keyframes intro-relleno { to { fill: #ff8fb8; } }
-@keyframes intro-latido {
-    0%, 100% { transform: scale(1); }
-    15% { transform: scale(1.14); }
-    30% { transform: scale(0.98); }
-    45% { transform: scale(1.08); }
+    -webkit-user-select: none; user-select: none;
 }
 
-/* "Te amo", letra por letra */
-.intro-texto {
-    margin: 14px 0 0; font-family: 'Dancing Script', cursive; font-weight: 700;
-    font-size: clamp(3.2rem, 17vw, 5.5rem); line-height: 1; color: #ffc2d9;
-    text-shadow: 0 0 18px rgba(255,143,184,0.55), 0 0 40px rgba(255,143,184,0.25);
-    white-space: nowrap;
+/* Las dos hojas de la "puerta": son el fondo y al final se abren */
+.ir-hoja {
+    position: absolute; top: 0; bottom: 0; width: 50.5%;
+    background:
+        radial-gradient(ellipse 90% 60% at 50% 38%, rgba(74, 36, 78, 0.55) 0%, rgba(74, 36, 78, 0) 70%),
+        linear-gradient(180deg, #1d1124 0%, #150c1b 60%, #0e0813 100%);
+    background-size: 200% 100%;
+    backface-visibility: hidden;
+    transition: transform 1.25s cubic-bezier(.65, 0, .25, 1), filter 1.25s ease;
+    will-change: transform;
 }
-.intro-letra {
-    display: inline-block; opacity: 0; transform: translateY(18px) scale(0.6); filter: blur(8px);
-    animation: intro-letra 0.6s cubic-bezier(.2,1.4,.4,1) forwards;
+.ir-hoja-izq { left: 0; background-position: 0 0; transform-origin: left center; }
+.ir-hoja-der { right: 0; background-position: 100% 0; transform-origin: right center; }
+/* Filo de luz cálida en la unión, como luz que se escapa de adentro */
+.ir-hoja::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 2px;
+    background: linear-gradient(180deg, transparent, #ffd9b8 30%, #ffe8d1 50%, #ffd9b8 70%, transparent);
+    box-shadow: 0 0 18px 4px rgba(255, 200, 160, 0.55);
+    opacity: 0; transition: opacity 0.35s ease;
 }
-.intro-espacio { display: inline-block; width: 0.28em; }
-@keyframes intro-letra { to { opacity: 1; transform: none; filter: blur(0); } }
+.ir-hoja-izq::after { right: 0; }
+.ir-hoja-der::after { left: 0; }
 
-.intro-sub {
-    margin-top: 10px; font-family: 'Montserrat', sans-serif; font-size: clamp(0.8rem, 3.6vw, 1rem);
-    letter-spacing: 0.35em; text-transform: uppercase; color: rgba(253,246,240,0.75);
-    opacity: 0; animation: intro-sub 0.9s ease 2.4s forwards;
+.ir-escena {
+    position: absolute; inset: 0;
+    transition: opacity 0.45s ease, transform 0.6s ease;
 }
-@keyframes intro-sub { from { opacity: 0; letter-spacing: 0.8em; } to { opacity: 1; letter-spacing: 0.35em; } }
+.ir-lienzo { position: absolute; inset: 0; display: block; }
 
-.intro-saltar {
-    position: absolute; bottom: calc(22px + env(safe-area-inset-bottom, 0px));
-    font-family: 'Montserrat', sans-serif; font-size: 0.72rem; color: rgba(255,255,255,0.4);
-    opacity: 0; animation: intro-sub 0.6s ease 1.2s forwards;
-}
-
-/* Corazoncitos que salen disparados cuando termina de dibujarse */
-.intro-chispa {
-    position: absolute; left: 50%; top: 50%; font-size: 1.1rem; pointer-events: none;
-    opacity: 0; animation: intro-chispa 1.6s ease-out forwards;
-}
-@keyframes intro-chispa {
-    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
-    15% { opacity: 1; }
-    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--rot)); }
+/* ---------- Textos ---------- */
+.ir-textos {
+    position: absolute; left: 0; right: 0; top: 62%;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0 20px; text-align: center; pointer-events: none;
 }
 
-/* Estrellitas titilando de fondo */
-.intro-estrella {
-    position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff;
-    opacity: 0; animation: intro-titilar 2.4s ease-in-out infinite;
+.ir-frases {
+    position: relative; height: 1.6em; width: 100%; margin: 0 0 6px;
+    font-family: 'Montserrat', sans-serif; font-style: italic; font-weight: 400;
+    font-size: clamp(0.95rem, 4.4vw, 1.2rem); letter-spacing: 0.04em;
+    color: rgba(253, 236, 244, 0.82);
 }
-@keyframes intro-titilar { 0%, 100% { opacity: 0; } 50% { opacity: 0.8; } }
+.ir-frase {
+    position: absolute; left: 0; right: 0; top: 0;
+    opacity: 0; transform: translateY(10px); filter: blur(6px);
+    transition: opacity 0.45s ease, transform 0.6s cubic-bezier(.2, .9, .3, 1), filter 0.45s ease;
+}
+.ir-frase.ir-activa { opacity: 1; transform: none; filter: blur(0); }
 
+.ir-titulo {
+    margin: 0; font-family: 'Dancing Script', cursive; font-weight: 700;
+    font-size: clamp(2.9rem, 13.5vw, 5.4rem); line-height: 1.05; white-space: nowrap;
+    color: #ffe3ee;
+    text-shadow: 0 0 22px rgba(255, 143, 184, 0.45), 0 0 48px rgba(143, 184, 255, 0.22);
+}
+.ir-letra {
+    display: inline-block; opacity: 0;
+    transform: translateY(0.35em) rotate(-6deg); filter: blur(10px);
+}
+.ir-espacio { display: inline-block; width: 0.26em; }
+.ir-ver-titulo .ir-letra {
+    animation: ir-letra 0.9s cubic-bezier(.2, 1.1, .3, 1) forwards;
+    animation-delay: calc(var(--i) * 45ms);
+}
+@keyframes ir-letra { to { opacity: 1; transform: none; filter: blur(0); } }
+
+.ir-firma {
+    display: flex; align-items: baseline; gap: 0.7em; margin: 14px 0 0;
+    font-family: 'Montserrat', sans-serif; font-weight: 300;
+    font-size: clamp(0.85rem, 3.8vw, 1.05rem); letter-spacing: 0.32em;
+    color: rgba(253, 246, 240, 0.78);
+}
+.ir-y { font-family: 'Dancing Script', cursive; font-size: 1.35em; letter-spacing: 0; color: #ffe3ee; }
+.ir-nombre { opacity: 0; }
+.ir-y { opacity: 0; transform: scale(0.4); }
+.ir-carito { color: #ffb3cf; transform: translateX(-1.4em); }
+.ir-nico { color: #b3cfff; transform: translateX(1.4em); }
+.ir-ver-firma .ir-nombre { animation: ir-nombre 0.9s cubic-bezier(.2, .9, .3, 1) forwards; }
+.ir-ver-firma .ir-y { animation: ir-y 0.7s cubic-bezier(.2, 1.5, .4, 1) 0.35s forwards; }
+@keyframes ir-nombre { to { opacity: 1; transform: none; } }
+@keyframes ir-y { to { opacity: 1; transform: none; } }
+
+/* ---------- Botón para saltear ---------- */
+.ir-saltar {
+    position: absolute;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    min-height: 44px; padding: 0 18px; border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.72);
+    font-family: 'Montserrat', sans-serif; font-size: 0.8rem; letter-spacing: 0.06em;
+    cursor: pointer;
+    opacity: 0; animation: ir-aparecer 0.6s ease 0.9s forwards;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+.ir-saltar:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.ir-saltar:focus-visible { outline: 2px solid #ffb3cf; outline-offset: 3px; }
+@keyframes ir-aparecer { to { opacity: 1; } }
+
+/* ---------- Salida: se apaga la escena y se abre la puerta ---------- */
+.intro-saliendo { pointer-events: none; }
+.intro-saliendo .ir-escena { opacity: 0; transform: scale(1.06); }
+.intro-saliendo .ir-saltar { opacity: 0 !important; transition: opacity 0.2s ease; }
+.intro-saliendo .ir-hoja::after { opacity: 1; }
+.intro-saliendo .ir-hoja-izq { transform: rotateY(88deg); filter: brightness(0.6); transition-delay: 0.3s; }
+.intro-saliendo .ir-hoja-der { transform: rotateY(-88deg); filter: brightness(0.6); transition-delay: 0.3s; }
+
+/* ---------- Movimiento reducido: sólo el título, y fundido ---------- */
+.intro-quieta .ir-textos { top: 50%; transform: translateY(-50%); }
+.intro-quieta .ir-letra, .intro-quieta .ir-nombre, .intro-quieta .ir-y {
+    animation: none !important; opacity: 1; transform: none; filter: none;
+}
+.intro-quieta .ir-saltar { animation: none; opacity: 1; }
+.intro-quieta.intro-saliendo { opacity: 0; transition: opacity 0.6s ease; }
+.intro-quieta.intro-saliendo .ir-hoja { transform: none; filter: none; }
+.intro-quieta.intro-saliendo .ir-hoja::after { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-    .intro-corazon path { animation: none; stroke-dashoffset: 0; fill: #ff8fb8; }
-    .intro-letra, .intro-sub, .intro-saltar { animation: none; opacity: 1; transform: none; filter: none; }
-    .intro-chispa, .intro-estrella { display: none; }
+    .ir-hoja, .ir-escena, .ir-frase { transition: none; }
 }

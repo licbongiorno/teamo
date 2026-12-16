@@ -25,3 +25,11 @@ Reglas:
 ## Convenciones
 - Si cambiás un .js/.css que se carga con `?v=N`, subí ese número en el HTML.
 - El portón de acceso está en `js/auth-gate.js` (ver `SEGURIDAD.md`).
+
+## Skills de diseño instaladas
+- `impeccable`: diseño/UX general, tipografía, color, movimiento, textos (la más completa, empezá por esta).
+- `design-motion-principles`: animaciones y microinteracciones.
+- `web-typography`: elegir y combinar fuentes, tamaños, interlineado.
+- `ux-writing`: textos de botones, errores, avisos (adaptar siempre a español rioplatense).
+- `mobile-touch`: gestos, toques y vibración en el celu.
+- Ya estaban: `frontend-design`, `web-design-guidelines`, `accessibility`, `game-feel`.

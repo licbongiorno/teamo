@@ -2000,6 +2000,13 @@
             left: calc(50% + 4px) !important; right: auto !important;
             bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
         }
+        /* Mientras se ve la puerta, los botones Sí/No quedan abajo en el
+           celu y los chips les caían encima (no se podía tocar "Sí").
+           Se esconden hasta que la puerta se abre. */
+        body:has(.pantalla-puerta:not(.viaje-salida)) #gate-chip-sesion,
+        body:has(.pantalla-puerta:not(.viaje-salida)) #btn-ayuda-bienvenida {
+            display: none !important;
+        }
 
         /* Inputs a 16px: iOS hace zoom si el texto es más chico al enfocar */
         #input-chat, #input-gratitud, #input-deseo, #texto-muro, .textarea-edicion-item { font-size: 16px; }
